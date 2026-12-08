@@ -12,7 +12,9 @@ import os
 import sys
 import time
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from statistics import median
 from datetime import datetime, timezone, timedelta
 from datetime import time as dtime
 from pathlib import Path
@@ -69,28 +71,154 @@ def describe_phase(now: datetime, is_close: bool) -> str:
     return "连续竞价时段全A股扫描推演"
 
 
+def _fetch_idx_sina() -> dict | None:
+    url = "https://hq.sinajs.cn/list=sh000001,sh000300"
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        raw = resp.read().decode("gbk", errors="ignore")
+    res = {"source": "新浪"}
+    for line in raw.strip().splitlines():
+        if "=" not in line or '"' not in line:
+            continue
+        sym = line.split("=")[0].split("_")[-1].strip()
+        f = line.split('"')[1].split(",")
+        if len(f) > 30:
+            px = float(f[3] or 0)
+            if px > 0:
+                res[sym] = round(px, 2)
+            d = f[30].strip()
+            if len(d) == 10 and d[4] == "-" and d[7] == "-":
+                res["date"] = d
+    return res if ("sh000001" in res or "date" in res) else None
+
+
+def _fetch_idx_tencent() -> dict | None:
+    url = "https://qt.gtimg.cn/q=sh000001,sh000300"
+    req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        raw = resp.read().decode("gbk", errors="ignore")
+    res = {"source": "腾讯"}
+    for line in raw.strip().splitlines():
+        if "=" not in line or "~" not in line:
+            continue
+        sym = line.split("=")[0].split("_")[-1].strip()
+        f = line.split("~")
+        if len(f) > 30:
+            px = float(f[3] or 0)
+            if px > 0:
+                res[sym] = round(px, 2)
+            ts = f[30].strip()
+            if len(ts) >= 8 and ts[:8].isdigit():
+                res["date"] = f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}"
+    return res if ("sh000001" in res or "date" in res) else None
+
+
+def _fetch_idx_ths() -> dict | None:
+    """同花顺公开分时指数接口：hs_1A0001(上证)、hs_399300(沪深300)"""
+    hdr = {"User-Agent": HEADERS["User-Agent"], "Referer": "https://stockpage.10jqka.com.cn/"}
+    res = {"source": "同花顺"}
+    for ths_code, sym in (("hs_1A0001", "sh000001"), ("hs_399300", "sh000300")):
+        url = f"https://d.10jqka.com.cn/v6/time/{ths_code}/last.js"
+        req = urllib.request.Request(url, headers=hdr)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+        body = raw[raw.find("(") + 1 : raw.rfind(")")]
+        obj = json.loads(body).get(ths_code) or {}
+        bars = [x for x in str(obj.get("data", "")).split(";") if x]
+        if bars:
+            px = float(bars[-1].split(",")[1] or 0)
+            if px > 0:
+                res[sym] = round(px, 2)
+        dt = str(obj.get("date", "")).strip()
+        if len(dt) == 8 and dt.isdigit():
+            res["date"] = f"{dt[:4]}-{dt[4:6]}-{dt[6:8]}"
+    return res if ("sh000001" in res or "date" in res) else None
+
+
+def _fetch_idx_eastmoney() -> dict | None:
+    """东方财富公开指数K线接口：1.000001(上证)、1.000300(沪深300)"""
+    hdr = {"User-Agent": HEADERS["User-Agent"], "Referer": "https://quote.eastmoney.com/"}
+    res = {"source": "东方财富"}
+    for secid, sym in (("1.000001", "sh000001"), ("1.000300", "sh000300")):
+        url = (
+            "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+            f"?secid={secid}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55&klt=101&fqt=0&end=20500101&lmt=3"
+        )
+        req = urllib.request.Request(url, headers=hdr)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            obj = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        kl = (obj.get("data") or {}).get("klines") or []
+        if kl:
+            parts = kl[-1].split(",")
+            px = float(parts[2] or 0)
+            if px > 0:
+                res[sym] = round(px, 2)
+            d = parts[0].strip()
+            if len(d) == 10 and d[4] == "-" and d[7] == "-":
+                res["date"] = d
+    return res if ("sh000001" in res or "date" in res) else None
+
+
+def fetch_multi_source_index_consensus() -> dict:
+    """4 源并发交叉核验大盘指数与交易日（新浪 / 腾讯 / 同花顺 / 东方财富）。
+    - 交易日：多源多数投票，避免单站故障误判休市；
+    - 指数点位：取多源中位数，自动剔除单站异常毛刺并输出偏差核验日志。"""
+    fetchers = [
+        ("新浪", _fetch_idx_sina),
+        ("腾讯", _fetch_idx_tencent),
+        ("同花顺", _fetch_idx_ths),
+        ("东方财富", _fetch_idx_eastmoney),
+    ]
+    results = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(fn): name for name, fn in fetchers}
+        for fut in as_completed(futs):
+            name = futs[fut]
+            try:
+                r = fut.result()
+                if r:
+                    results.append(r)
+            except Exception as e:
+                print(f"[WARN] 大盘核验源[{name}]拉取失败: {e}")
+
+    dates = [r["date"] for r in results if r.get("date")]
+    trade_date = Counter(dates).most_common(1)[0][0] if dates else None
+
+    sh_vals = [r["sh000001"] for r in results if r.get("sh000001", 0) > 0]
+    hs_vals = [r["sh000300"] for r in results if r.get("sh000300", 0) > 0]
+    sh_px = round(float(median(sh_vals)), 2) if sh_vals else 0.0
+    hs_px = round(float(median(hs_vals)), 2) if hs_vals else 0.0
+
+    # 检查多源最大偏差（超过 0.5% 发出告警，但仍取中位数）
+    if len(sh_vals) >= 2 and sh_px > 0:
+        diff_pct = (max(sh_vals) - min(sh_vals)) / sh_px * 100.0
+        if diff_pct > 0.5:
+            print(f"[WARN] 上证指数多源点位存在偏差({diff_pct:.2f}%)：{sh_vals}，已取中位数 {sh_px}")
+
+    ok_names = [r["source"] for r in results]
+    detail_str = "｜".join(
+        f"{r['source']}(上证{r.get('sh000001','-')}/沪深300:{r.get('sh000300','-')}/日:{r.get('date','-')})"
+        for r in results
+    )
+    print(
+        f"[INFO] 大盘四源交叉核验({len(ok_names)}/4成功: {'/'.join(ok_names) if ok_names else '无'})"
+        f"：确认交易日={trade_date}｜上证中位数={sh_px}｜沪深300中位数={hs_px}"
+    )
+    if detail_str:
+        print(f"[INFO] 各源明细：{detail_str}")
+
+    return {
+        "trade_date": trade_date,
+        "sh000001": sh_px,
+        "sh000300": hs_px,
+        "ok_sources": ok_names,
+        "source_summary": f"{len(ok_names)}/4源核验({'/'.join(ok_names)})" if ok_names else "0/4源失败",
+    }
+
+
 def fetch_market_trade_date() -> str | None:
-    """读取新浪实时行情中上证指数的最新行情日期，用于识别法定节假日休市。
-    返回 'YYYY-MM-DD'；拉取失败返回 None（调用方据此禁止成交，宁可不做也不猜）。"""
-    url = "https://hq.sinajs.cn/list=sh000001"
-    last_err = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(url, headers=HEADERS)
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                raw = resp.read().decode("gbk", errors="ignore")
-            body = raw.split('"')[1] if raw.count('"') >= 2 else ""
-            fields = body.split(",")
-            if len(fields) > 30:
-                d = fields[30].strip()
-                if len(d) == 10 and d[4] == "-" and d[7] == "-":
-                    return d
-            last_err = "返回格式异常"
-        except Exception as e:
-            last_err = e
-        time.sleep(1 + attempt)
-    print(f"[WARN] 上证指数行情日期拉取失败: {last_err}")
-    return None
+    """兼容入口：返回多源交叉核验确认的最新交易日。"""
+    return fetch_multi_source_index_consensus().get("trade_date")
 
 
 def http_get_json(url: str, timeout: int = 12):
@@ -299,34 +427,54 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
     }
 
 
-def _fetch_realtime_index_prices() -> dict:
-    """直拉上证指数(sh000001)与沪深300(sh000300)的盘中实时点位，避免盘中K线滞后一日。"""
-    url = "https://hq.sinajs.cn/list=sh000001,sh000300"
-    out = {}
+def _fetch_index_kline_tencent(symbol: str) -> dict | None:
+    """腾讯 80 日指数 K 线兜底（极稳，抗限流），当新浪指数 K 线不可达时优先接管。"""
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,80,qfq"
     try:
-        req = urllib.request.Request(url, headers=HEADERS)
+        req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
         with urllib.request.urlopen(req, timeout=10) as resp:
-            raw = resp.read().decode("gbk", errors="ignore")
-        for line in raw.strip().splitlines():
-            if "=" not in line or '"' not in line:
-                continue
-            sym = line.split("=")[0].split("_")[-1].strip()
-            fields = line.split('"')[1].split(",")
-            if len(fields) > 3:
-                px = float(fields[3] or 0)
-                if px > 0:
-                    out[sym] = round(px, 2)
+            obj = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        node = (obj.get("data") or {}).get(symbol) or {}
+        bars = node.get("qfqday") or node.get("day") or []
+        closes = [float(b[2]) for b in bars if len(b) > 2 and float(b[2] or 0) > 0]
+        if len(closes) < 25:
+            return None
+        ma20 = sum(closes[-20:]) / 20.0
+        ma60 = sum(closes[-60:]) / min(60, len(closes))
+        return {"last_close": round(closes[-1], 2), "ma20": round(ma20, 2), "ma60": round(ma60, 2)}
     except Exception as e:
-        print(f"[WARN] 实时指数点位拉取失败，回退使用K线最新收盘: {e}")
-    return out
+        print(f"[WARN] 腾讯指数K线兜底({symbol})失败: {e}")
+        return None
 
 
-def fetch_market_regime(universe: dict) -> dict:
-    """基于新浪真实指数80日K线 + 实时指数点位（上证 sh000001 / 沪深300 sh000300）与全市场快照计算大盘环境。
-    不编造任何数据：若指数拉取失败则保守降档为震荡(neutral)。"""
-    sh = fetch_kline_indicators("sh000001")
-    hs300 = fetch_kline_indicators("sh000300")
-    rt = _fetch_realtime_index_prices()
+def _fetch_index_kline_eastmoney(secid: str) -> dict | None:
+    """东方财富 80 日指数 K 线兜底，当新浪指数 K 线不可达时自动接管计算 MA20/MA60。"""
+    hdr = {"User-Agent": HEADERS["User-Agent"], "Referer": "https://quote.eastmoney.com/"}
+    url = (
+        "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+        f"?secid={secid}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55&klt=101&fqt=0&end=20500101&lmt=80"
+    )
+    try:
+        req = urllib.request.Request(url, headers=hdr)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            kl = (json.loads(resp.read().decode("utf-8", errors="ignore")).get("data") or {}).get("klines") or []
+        closes = [float(x.split(",")[2]) for x in kl if float(x.split(",")[2] or 0) > 0]
+        if len(closes) < 25:
+            return None
+        ma20 = sum(closes[-20:]) / 20.0
+        ma60 = sum(closes[-60:]) / min(60, len(closes))
+        return {"last_close": round(closes[-1], 2), "ma20": round(ma20, 2), "ma60": round(ma60, 2)}
+    except Exception as e:
+        print(f"[WARN] 东方财富指数K线兜底({secid})失败: {e}")
+        return None
+
+
+def fetch_market_regime(universe: dict, idx_consensus: dict | None = None) -> dict:
+    """基于四源交叉核验实时指数点位（新浪/腾讯/同花顺/东方财富）+ 指数80日K线（新浪主用、东方财富兜底）
+    与全市场涨跌家数快照计算大盘环境。不编造任何数据。"""
+    sh = fetch_kline_indicators("sh000001") or _fetch_index_kline_tencent("sh000001") or _fetch_index_kline_eastmoney("1.000001")
+    hs300 = fetch_kline_indicators("sh000300") or _fetch_index_kline_tencent("sh000300") or _fetch_index_kline_eastmoney("1.000300")
+    rt = idx_consensus or fetch_multi_source_index_consensus()
     total = len(universe)
     up_cnt = sum(1 for v in universe.values() if v["chg_pct"] > 0)
     limit_down_cnt = sum(1 for v in universe.values() if v["chg_pct"] <= -(v["limit_pct"] - 0.5))
@@ -360,7 +508,8 @@ def fetch_market_regime(universe: dict) -> dict:
 
     label_map = {"offensive": "进攻", "neutral": "震荡", "defensive": "防守"}
     print(
-        f"[INFO] 大盘环境：{label_map[regime]}({regime})｜上证 {sh_px:.2f}(MA20={sh_above_ma20}/MA60={sh_above_ma60})"
+        f"[INFO] 大盘环境：{label_map[regime]}({regime})｜{rt.get('source_summary', '')}"
+        f"｜上证 {sh_px:.2f}(MA20={sh_above_ma20}/MA60={sh_above_ma60})"
         f"｜沪深300 {hs300_px:.2f}(MA20={hs300_above_ma20}/MA60={hs300_above_ma60})"
         f"｜上涨家数占比={up_ratio*100:.1f}%｜跌停家数={limit_down_cnt}｜两市成交≈{total_amount_yi:.0f}亿"
     )
@@ -374,6 +523,7 @@ def fetch_market_regime(universe: dict) -> dict:
         "up_ratio": up_ratio,
         "limit_down_cnt": limit_down_cnt,
         "total_amount_yi": total_amount_yi,
+        "source_summary": rt.get("source_summary", ""),
     }
 
 
@@ -1365,10 +1515,11 @@ def main():
         print(f"[ERROR] 全A股拉取数量异常({len(universe)})，中止本轮更新以保证数据准确。")
         sys.exit(1)
 
-    # 法定节假日识别：上证指数最新行情日期不是今天 => 今天休市
-    mkt_date = fetch_market_trade_date()
+    # 法定节假日与大盘点位四源交叉核验（新浪/腾讯/同花顺/东方财富）
+    idx_consensus = fetch_multi_source_index_consensus()
+    mkt_date = idx_consensus.get("trade_date")
     if mkt_date and mkt_date != today:
-        print(f"[INFO] 上证指数最新行情日期为 {mkt_date}，今日 {today} 为休市日，本轮不做任何推演与成交。")
+        print(f"[INFO] 四源核验最新行情日期为 {mkt_date}，今日 {today} 为休市日，本轮不做任何推演与成交。")
         return
     trade_day_confirmed = mkt_date == today
 
@@ -1398,11 +1549,15 @@ def main():
                     sell_position(s, i, 1.0, f"执行T+1挂单：{rsn}", False, now_str, data, universe)
 
     if can_trade:
-        regime_info = fetch_market_regime(universe)
+        regime_info = fetch_market_regime(universe, idx_consensus)
         held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
         enriched = enrich_candidates(universe, held_codes)
     else:
-        regime_info = {"regime": "neutral", "regime_label": "休市/结算"}
+        regime_info = {
+            "regime": "neutral",
+            "regime_label": "休市/结算",
+            "source_summary": idx_consensus.get("source_summary", ""),
+        }
         enriched = {}
 
     for s in data["strategies"]:
@@ -1423,6 +1578,7 @@ def main():
         "updated_at": f"{today} {now_str}",
         "mode": phase,
         "regime": regime_info.get("regime_label", ""),
+        "index_verify": idx_consensus.get("source_summary", ""),
     }
 
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
