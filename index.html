@@ -102,7 +102,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
       <h2>策略净值排行</h2>
       <div class="sync-bar">
         <span class="muted" id="listSummary">按净值从高到低排序</span>
-        <span class="tag" id="autoSyncHint">每 60 秒自动刷新</span>
+        <span class="tag" id="autoSyncHint">实时行情加载中…</span>
         <button class="sync-btn" type="button" id="btnSyncNow">立即刷新</button>
       </div>
     </div>
@@ -121,8 +121,11 @@ let DATA = {"contest":{"title":"A股策略模拟竞赛排行榜","base_capital":
 let strategies = [];
 let activeStrategyId = null;
 let lastSyncAt = 0;
+let lastQuoteAt = 0;
 let syncing = false;
+let quoting = false;
 const AUTO_SYNC_MS = 60000;
+const LIVE_QUOTE_MS = 5000;
 
 function sortStrategies(){
   strategies = [...(DATA.strategies || [])].sort((a,b) => (b.nav - a.nav) || (b.return_pct - a.return_pct));
@@ -130,6 +133,20 @@ function sortStrategies(){
 sortStrategies();
 function fmtNav(v){ return (+v).toFixed(4); }
 function fmtClock(d){ return d.toTimeString().slice(0,8); }
+function toTencentSym(code){
+  const c = String(code || "").trim();
+  if(c.startsWith("6") || c.startsWith("5")) return "sh" + c;
+  if(c.startsWith("8") || c.startsWith("4") || c.startsWith("9")) return "bj" + c;
+  return "sz" + c;
+}
+function isMarketOpenNow(){
+  const now = new Date();
+  const bj = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+  const day = bj.getDay();
+  if(day === 0 || day === 6) return false;
+  const mins = bj.getHours() * 60 + bj.getMinutes();
+  return (mins >= 570 && mins <= 690) || (mins >= 780 && mins <= 900);
+}
 const listView = document.getElementById("listView");
 const detailView = document.getElementById("detailView");
 const detail = document.getElementById("detail");
@@ -214,40 +231,158 @@ function renderAll(){
   }
 }
 
+function collectHeldCodes(){
+  const set = new Set();
+  (DATA.strategies || []).forEach(s => (s.positions || []).forEach(p => { if(p.code) set.add(String(p.code)); }));
+  return [...set];
+}
+
+function loadTencentQuotes(codes){
+  return new Promise((resolve) => {
+    if(!codes.length){ resolve({}); return; }
+    const syms = codes.map(toTencentSym);
+    const script = document.createElement("script");
+    let settled = false;
+    const cleanup = () => { if(script.parentNode) script.parentNode.removeChild(script); };
+    const timer = setTimeout(() => {
+      if(settled) return;
+      settled = true;
+      cleanup();
+      resolve(null);
+    }, 8000);
+    script.async = true;
+    script.charset = "gbk";
+    script.src = `https://qt.gtimg.cn/q=${syms.join(",")}&_=${Date.now()}`;
+    script.onload = () => {
+      if(settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const quotes = {};
+      codes.forEach((code, i) => {
+        const raw = window["v_" + syms[i]];
+        if(typeof raw === "string" && raw.includes("~")){
+          const parts = raw.split("~");
+          const px = parseFloat(parts[3]);
+          if(Number.isFinite(px) && px > 0) quotes[code] = +px.toFixed(2);
+        }
+      });
+      cleanup();
+      resolve(Object.keys(quotes).length ? quotes : null);
+    };
+    script.onerror = () => {
+      if(settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(null);
+    };
+    document.head.appendChild(script);
+  });
+}
+
+function applyLiveQuotes(quotes){
+  if(!quotes || !Object.keys(quotes).length) return 0;
+  let updated = 0;
+  (DATA.strategies || []).forEach(s => {
+    const positions = s.positions || [];
+    if(!positions.length) return;
+    let equityNav = 0;
+    let unrealized = 0;
+    positions.forEach(p => {
+      const livePx = quotes[String(p.code)];
+      if(Number.isFinite(livePx) && livePx > 0){
+        p.current = livePx;
+        updated++;
+      }
+      const cur = +p.current || +p.cost || 0;
+      const cost = +p.cost || 0;
+      const w = +p.weight || 0;
+      const pnl = cost > 0 ? +(w * (cur - cost) / cost).toFixed(4) : 0;
+      p.pnl = pnl;
+      equityNav += w + pnl;
+      unrealized += pnl;
+    });
+    const cashNav = +s.cash_nav || 0;
+    const baseNav = +s.base_nav || 1.0;
+    s.equity_nav = +equityNav.toFixed(4);
+    s.unrealized_pnl = +unrealized.toFixed(4);
+    s.nav = +(cashNav + equityNav).toFixed(4);
+    s.return_pct = +((s.nav - baseNav) / baseNav * 100).toFixed(2);
+  });
+  return updated;
+}
+
+async function refreshLiveQuotes(manual){
+  if(quoting) return;
+  const hint = document.getElementById("autoSyncHint");
+  const codes = collectHeldCodes();
+  if(!codes.length){
+    if(hint) hint.textContent = "当前全部空仓｜每 60 秒同步持仓";
+    return;
+  }
+  quoting = true;
+  try{
+    const quotes = await loadTencentQuotes(codes);
+    if(quotes){
+      applyLiveQuotes(quotes);
+      lastQuoteAt = Date.now();
+      renderAll();
+      const tStr = fmtClock(new Date());
+      if(hint) hint.textContent = isMarketOpenNow()
+        ? `实时行情(5秒)｜${tStr}`
+        : `休市已同步收盘价｜${tStr}`;
+    }else if(hint){
+      hint.textContent = manual
+        ? "行情暂不可达，已保留上次真实价"
+        : (lastQuoteAt ? `行情暂不可达｜保留 ${fmtClock(new Date(lastQuoteAt))} 真实价` : "行情暂不可达，已保留上次真实价");
+    }
+  }finally{
+    quoting = false;
+  }
+}
+
 async function syncLatestData(manual){
   if(syncing) return;
   const hint = document.getElementById("autoSyncHint");
   const btn = document.getElementById("btnSyncNow");
-  if(location.protocol === "file:"){
-    if(hint) hint.textContent = "本地离线模式（线上网页每 60 秒自动刷新）";
-    return;
-  }
   syncing = true;
   if(btn) btn.disabled = true;
-  if(manual && hint) hint.textContent = "正在拉取最新排名…";
+  if(manual && hint) hint.textContent = "正在刷新持仓与实时行情…";
   try{
-    const resp = await fetch(`./data/contest_portfolios.json?t=${Date.now()}`, { cache: "no-store" });
-    if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const next = await resp.json();
-    if(next && Array.isArray(next.strategies)){
-      DATA = next;
-      lastSyncAt = Date.now();
-      renderAll();
-      if(hint) hint.textContent = `每 60 秒自动刷新｜已同步 ${fmtClock(new Date())}`;
+    if(location.protocol !== "file:"){
+      const resp = await fetch(`./data/contest_portfolios.json?t=${Date.now()}`, { cache: "no-store" });
+      if(resp.ok){
+        const next = await resp.json();
+        if(next && Array.isArray(next.strategies)){
+          DATA = next;
+          lastSyncAt = Date.now();
+          renderAll();
+        }
+      }
     }
   }catch(_err){
-    if(hint) hint.textContent = manual ? "本次刷新失败，60 秒后自动重试" : "每 60 秒自动刷新";
+    // 保留当前已加载数据，不清空页面
   }finally{
     syncing = false;
     if(btn) btn.disabled = false;
   }
+  await refreshLiveQuotes(manual);
 }
 
 document.getElementById("btnSyncNow").addEventListener("click", () => syncLatestData(true));
 renderAll();
-setInterval(() => syncLatestData(false), AUTO_SYNC_MS);
+refreshLiveQuotes(false);
+setInterval(() => {
+  if(!document.hidden && isMarketOpenNow()) refreshLiveQuotes(false);
+}, LIVE_QUOTE_MS);
+setInterval(() => {
+  if(!document.hidden) syncLatestData(false);
+}, AUTO_SYNC_MS);
 document.addEventListener("visibilitychange", () => {
-  if(!document.hidden && Date.now() - lastSyncAt > 15000) syncLatestData(false);
+  if(!document.hidden){
+    if(Date.now() - lastSyncAt > 20000) syncLatestData(false);
+    else if(Date.now() - lastQuoteAt > 4000) refreshLiveQuotes(false);
+  }
 });
 </script>
 </body>
