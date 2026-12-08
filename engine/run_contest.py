@@ -14,6 +14,7 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
+from datetime import time as dtime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +40,57 @@ PAGE_BACKOFF = (2, 4, 8)  # 指数退避间隔：2s -> 4s -> 8s
 KLINE_RETRIES = 2         # 单只 K 线失败重试 2 次
 KLINE_BACKOFF = (1, 2)
 KLINE_CONCURRENCY = 4     # K 线拉取线程数
+
+# ---- A 股交易时段（北京时间）----
+# 仅连续竞价时段允许成交：上午 09:30-11:30，下午 13:00-14:57
+# 09:15-09:25 开盘集合竞价、11:30-13:00 午间休市、14:57-15:00 收盘集合竞价、15:00 后收盘，一律不成交
+CONTINUOUS_SESSIONS = (
+    (dtime(9, 30), dtime(11, 30)),
+    (dtime(13, 0), dtime(14, 57)),
+)
+CLOSE_TIME = dtime(15, 0)
+
+
+def in_continuous_session(now: datetime) -> bool:
+    t = now.time()
+    return any(start <= t < end for start, end in CONTINUOUS_SESSIONS)
+
+
+def describe_phase(now: datetime, is_close: bool) -> str:
+    t = now.time()
+    if is_close or t >= CLOSE_TIME:
+        return "15:00 收盘结算（仅按收盘价结算净值，不成交）"
+    if t < dtime(9, 30):
+        return "开盘前（未到 09:30 连续竞价，不成交）"
+    if dtime(11, 30) <= t < dtime(13, 0):
+        return "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）"
+    if dtime(14, 57) <= t < CLOSE_TIME:
+        return "收盘集合竞价（14:57-15:00 不成交）"
+    return "连续竞价时段全A股扫描推演"
+
+
+def fetch_market_trade_date() -> str | None:
+    """读取新浪实时行情中上证指数的最新行情日期，用于识别法定节假日休市。
+    返回 'YYYY-MM-DD'；拉取失败返回 None（调用方据此禁止成交，宁可不做也不猜）。"""
+    url = "https://hq.sinajs.cn/list=sh000001"
+    last_err = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("gbk", errors="ignore")
+            body = raw.split('"')[1] if raw.count('"') >= 2 else ""
+            fields = body.split(",")
+            if len(fields) > 30:
+                d = fields[30].strip()
+                if len(d) == 10 and d[4] == "-" and d[7] == "-":
+                    return d
+            last_err = "返回格式异常"
+        except Exception as e:
+            last_err = e
+        time.sleep(1 + attempt)
+    print(f"[WARN] 上证指数行情日期拉取失败: {last_err}")
+    return None
 
 
 def http_get_json(url: str, timeout: int = 12):
@@ -714,10 +766,16 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
 
 
 def main():
-    is_close = "--close" in sys.argv
     now = datetime.now(CN_TZ)
     today = now.strftime("%Y-%m-%d")
     now_str = now.strftime("%H:%M")
+    # 15:00 之后无论是否带 --close，一律按收盘结算处理
+    is_close = ("--close" in sys.argv) or (now.time() >= CLOSE_TIME)
+
+    # 周末 A 股休市：不拉行情、不成交、不改动任何数据
+    if now.weekday() >= 5:
+        print(f"[INFO] {today} 为周末，A股休市，本轮不做任何推演与成交。")
+        return
 
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     universe = fetch_all_a_shares()
@@ -725,33 +783,61 @@ def main():
         print(f"[ERROR] 全A股拉取数量异常({len(universe)})，中止本轮更新以保证数据准确。")
         sys.exit(1)
 
+    # 法定节假日识别：上证指数最新行情日期不是今天 => 今天休市
+    mkt_date = fetch_market_trade_date()
+    if mkt_date and mkt_date != today:
+        print(f"[INFO] 上证指数最新行情日期为 {mkt_date}，今日 {today} 为休市日，本轮不做任何推演与成交。")
+        return
+    trade_day_confirmed = mkt_date == today
+
+    # 只有「确认是交易日 + 处于连续竞价时段 + 非收盘结算」三者同时满足才允许成交
+    can_trade = trade_day_confirmed and (not is_close) and in_continuous_session(now)
+    phase = describe_phase(now, is_close)
+    if not trade_day_confirmed:
+        phase = "无法确认今日是否开市（行情日期拉取失败），为保证真实性本轮不成交"
+    print(f"[INFO] 当前时段：{phase}｜允许成交：{'是' if can_trade else '否'}")
+
     last_date = data.get("last_trade_date", "")
-    # 跨交易日自动解锁 T+1 锁定仓位并执行隔夜挂单
-    if last_date and last_date < today:
+    # 跨交易日解锁 T+1：仅在确认今天是交易日时执行
+    if trade_day_confirmed and last_date and last_date < today:
         for s in data["strategies"]:
-            for i in range(len(s.get("positions", [])) - 1, -1, -1):
-                p = s["positions"][i]
+            for p in s.get("positions", []):
                 if p.get("locked_weight", 0) > 0:
                     p["sellable_weight"] = round(p.get("sellable_weight", 0) + p["locked_weight"], 4)
                     p["locked_weight"] = 0.0
-                if p.get("pending_sell_reason"):
-                    rsn = p["pending_sell_reason"]
-                    p["pending_sell_reason"] = None
-                    sell_position(s, i, 1.0, f"次日开盘执行T+1挂单：{rsn}", False, now_str, data, universe)
 
-    held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
-    enriched = enrich_candidates(universe, held_codes)
+    # T+1 挂单：只在连续竞价时段执行；跌停卖不出则保留挂单继续等
+    if can_trade:
+        for s in data["strategies"]:
+            for i in range(len(s.get("positions", [])) - 1, -1, -1):
+                p = s["positions"][i]
+                rsn = p.get("pending_sell_reason")
+                if rsn and float(p.get("sellable_weight", 0)) > 0.0001:
+                    sell_position(s, i, 1.0, f"执行T+1挂单：{rsn}", False, now_str, data, universe)
+
+    if can_trade:
+        held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
+        enriched = enrich_candidates(universe, held_codes)
+    else:
+        enriched = {}
 
     for s in data["strategies"]:
-        run_strategy_rules(s, enriched, universe, today, now_str, data)
+        if can_trade:
+            run_strategy_rules(s, enriched, universe, today, now_str, data)
+        else:
+            s["last_review_time"] = f"{today} {now_str}"
+            s["last_review_result"] = f"{phase}：本轮不成交，仅按真实行情更新持仓净值。"
+            if not s.get("positions"):
+                s["status"] = "空仓等待信号"
         recalc_strategy(s, universe, enriched, today, is_close)
 
-    data["last_trade_date"] = today
+    if trade_day_confirmed:
+        data["last_trade_date"] = today
     data["market_meta"] = {
         "universe_size": len(universe),
         "enriched_count": len(enriched),
         "updated_at": f"{today} {now_str}",
-        "mode": "15:00 收盘结算" if is_close else "盘中全A股扫描推演",
+        "mode": phase,
     }
 
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

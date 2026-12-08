@@ -14,71 +14,28 @@
       "name": "潮信红利·右侧趋势主策略",
       "system": "央国企/红利/现金流基本面过滤；右侧确认后约20%试探；浮盈趋势稳固再加仓；MA20管试仓与锁利，MA60管中期趋势生死",
       "cash": 360000,
-      "positions": [
-        {
-          "name": "中国建筑",
-          "code": "601668",
-          "cost": 4.66,
-          "shares": 4200,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 4.66,
-          "peak_price": 4.66,
-          "stop_price": 4.49,
-          "pnl": 0.0,
-          "reason": "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先",
-          "ma20": "MA20 4.64 (线上)",
-          "ma60": "MA60 4.51 (线上)"
-        },
-        {
-          "name": "格力电器",
-          "code": "000651",
-          "cost": 40.56,
-          "shares": 400,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 40.56,
-          "peak_price": 40.56,
-          "stop_price": 39.08,
-          "pnl": 0.0,
-          "reason": "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先",
-          "ma20": "MA20 40.22 (线上)",
-          "ma60": "MA60 39.06 (线上)"
-        }
-      ],
+      "positions": [],
       "base_capital": 360000,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
       "equity": 360000,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules_ref": "sim_portfolio.json",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "history": [],
       "watchlist": [],
       "nickname": "潮信红利",
-      "nav": 0.9998,
+      "nav": 1.0,
       "base_nav": 1.0,
       "capital": null,
-      "cash_nav": 0.5998,
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入格力电器(000651)",
-      "equity_nav": 0.4,
+      "cash_nav": 1.0,
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "equity_nav": 0.0,
       "rules": {},
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "gemini_zero_twin",
@@ -86,53 +43,16 @@
       "nickname": "主线铁律",
       "engine_signature": "Gemini-ZeroTwin // Adversarial Alpha & Risk Core v2.0",
       "system": "主线铁律：在A股T+1、只能做多、散户与量化并存、政策与流动性驱动的生态中，只赚主线流动性溢价和情绪周期剪刀差两类确定性较高的钱；跟随已被资金买出的最强共识，用周期定仓、移动锁利和回撤熔断控制净值回撤。",
-      "cash_nav": 0.5998,
-      "positions": [
-        {
-          "name": "中际旭创",
-          "code": "300308",
-          "cost": 416.29,
-          "shares": 100,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 416.29,
-          "peak_price": 416.29,
-          "stop_price": 337.85,
-          "pnl": 0.0,
-          "reason": "主线铁律：MA5>MA10>MA20多头排列且涨幅0-5.5%，成交额最大优先",
-          "ma20": "MA20 451.64 (线下)",
-          "ma60": "MA60 637.42 (线下)"
-        },
-        {
-          "name": "新易盛",
-          "code": "300502",
-          "cost": 184.06,
-          "shares": 100,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 184.06,
-          "peak_price": 184.06,
-          "stop_price": 146.54,
-          "pnl": 0.0,
-          "reason": "主线铁律：MA5>MA10>MA20多头排列且涨幅0-5.5%，成交额最大优先",
-          "ma20": "MA20 192.11 (线下)",
-          "ma60": "MA60 284.53 (线下)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9998,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.4,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "core_logic": [
           "主线流动性溢价：跟随全市场大资金在主线达成共识后买出来的最强共识，只做持续趋势主升浪，不预测未来。",
@@ -180,19 +100,13 @@
           "去弱留强，回撤熔断：持仓滞涨立刻换血；5日回撤超5%强制降仓停火。"
         ]
       },
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "history": [],
       "watchlist": [],
       "selection_scope": "全市场主线核心标的；不限制央国企，不与潮信红利策略同质化。",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入新易盛(300502)",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "deepseek_odds_hunter",
@@ -200,53 +114,16 @@
       "nickname": "赔率猎手",
       "engine_signature": "DeepSeek Odds Hunter // Risk Budget & Tournament Core",
       "system": "赔率猎手：不预测市场，只给每一笔交易定价；在下行可控、上行空间≥3倍的位置下重注，其余时间空仓；按比赛排名动态切换风险档位，用风险预算仓位、ATR止损、锦标赛博弈和三级熔断控制回撤。",
-      "cash_nav": 0.5998,
-      "positions": [
-        {
-          "name": "星网锐捷",
-          "code": "002396",
-          "cost": 25.35,
-          "shares": 700,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 25.35,
-          "peak_price": 25.35,
-          "stop_price": 21.64,
-          "pnl": 0.0,
-          "reason": "赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先",
-          "ma20": "MA20 23.22 (线上)",
-          "ma60": "MA60 27.75 (线下)"
-        },
-        {
-          "name": "摩尔线程",
-          "code": "688795",
-          "cost": 309.86,
-          "shares": 100,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 309.86,
-          "peak_price": 309.86,
-          "stop_price": 245.0,
-          "pnl": 0.0,
-          "reason": "赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先",
-          "ma20": "MA20 308.91 (线上)",
-          "ma60": "MA60 348.30 (线下)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9998,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.4,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "core_logic": [
           "赔率错配：只找下行有限、上行打开的位置；不预测涨跌，只计算目标空间、止损空间和期望值。",
@@ -315,17 +192,11 @@
         ]
       },
       "watchlist": [],
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入摩尔线程(688795)",
+      "history": [],
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "hunyuan_mainline_dragon",
@@ -333,53 +204,16 @@
       "nickname": "主线擒龙",
       "engine_signature": "Hunyuan Mainline Dragon // Policy-Liquidity-Emotion Core",
       "system": "主线擒龙：在政策预期、流动性和情绪三元定价中，跟随主线从分歧走向共识的趋势；只买主线前五龙头，回踩5/20日线放量企稳后尾盘下单；用机械纪律控制加仓、止盈、止损、仓位档位和回撤。",
-      "cash_nav": 0.5998,
-      "positions": [
-        {
-          "name": "上海贝岭",
-          "code": "600171",
-          "cost": 22.86,
-          "shares": 800,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 22.86,
-          "peak_price": 22.86,
-          "stop_price": 20.86,
-          "pnl": 0.0,
-          "reason": "主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先",
-          "ma20": "MA20 19.50 (线上)",
-          "ma60": "MA60 20.70 (线上)"
-        },
-        {
-          "name": "润和软件",
-          "code": "300339",
-          "cost": 43.0,
-          "shares": 400,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 43.0,
-          "peak_price": 43.0,
-          "stop_price": 36.78,
-          "pnl": 0.0,
-          "reason": "主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先",
-          "ma20": "MA20 33.56 (线上)",
-          "ma60": "MA60 33.60 (线上)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9998,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.4,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "core_logic": [
           "A股按政策预期、流动性和情绪三元定价；赚主线逻辑从分歧走向共识的认知差、龙头流动性溢价，以及机械纪律剔除情绪后的期望收益。",
@@ -439,79 +273,30 @@
         "策略名称": "元宝·主线擒龙"
       },
       "watchlist": [],
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入润和软件(300339)",
+      "history": [],
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "kimi_right_hunt",
       "name": "Kimi·右侧猎杀",
       "nickname": "右侧猎杀",
       "system": "只在右侧确认信号进场，吃主升浪30%~60%中段；主线前三板块龙头或中军，60日平台放量突破，浮盈分批止盈，亏损永不补仓。",
-      "positions": [
-        {
-          "name": "常山北明",
-          "code": "000158",
-          "cost": 24.57,
-          "shares": 800,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 24.57,
-          "peak_price": 24.57,
-          "stop_price": 21.56,
-          "pnl": 0.0,
-          "reason": "右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先",
-          "ma20": "MA20 15.04 (线上)",
-          "ma60": "MA60 13.15 (线上)"
-        },
-        {
-          "name": "四川长虹",
-          "code": "600839",
-          "cost": 9.14,
-          "shares": 2100,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 9.14,
-          "peak_price": 9.14,
-          "stop_price": 7.86,
-          "pnl": 0.0,
-          "reason": "右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先",
-          "ma20": "MA20 6.21 (线上)",
-          "ma60": "MA60 6.19 (线上)"
-        }
-      ],
+      "positions": [],
       "base_nav": 1.0,
-      "cash_nav": 0.5998,
-      "nav": 0.9998,
-      "equity_nav": 0.4,
+      "cash_nav": 1.0,
+      "nav": 1.0,
+      "equity_nav": 0.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入四川长虹(600839)",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "history": [],
       "watchlist": [],
       "rules": {
         "底层逻辑": "赚散户情绪化资金在主升浪中段接力的钱；只吃趋势延续的中段，鱼头鱼尾让给赌徒；T+1惩罚频繁交易，顺势而为。",
@@ -553,69 +338,26 @@
         "交易频率": "卖出印花税0.05%加双向佣金磨损；每月主动交易不超过6次。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "doubao_volume_price_band",
       "name": "豆包·量价波段",
       "nickname": "量价波段",
       "system": "硬财务指标排雷；只做右侧确认后的趋势行情，20日均线为核心持有锚点；尾盘确认信号买入，趋势主升段持有，仓位随市场赚钱效应动态调整。",
-      "positions": [
-        {
-          "name": "沪农商行",
-          "code": "601825",
-          "cost": 9.58,
-          "shares": 2000,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 9.58,
-          "peak_price": 9.58,
-          "stop_price": 9.1,
-          "pnl": 0.0,
-          "reason": "量价波段：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先",
-          "ma20": "MA20 9.58 (线上)",
-          "ma60": "MA60 9.06 (线上)"
-        },
-        {
-          "name": "北京银行",
-          "code": "601169",
-          "cost": 6.18,
-          "shares": 3200,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 6.18,
-          "peak_price": 6.18,
-          "stop_price": 5.91,
-          "pnl": 0.0,
-          "reason": "量价波段：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先",
-          "ma20": "MA20 6.19 (线下)",
-          "ma60": "MA60 5.81 (线上)"
-        }
-      ],
+      "positions": [],
       "base_nav": 1.0,
-      "cash_nav": 0.5998,
-      "nav": 0.9998,
-      "equity_nav": 0.4,
+      "cash_nav": 1.0,
+      "nav": 1.0,
+      "equity_nav": 0.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入北京银行(601169)",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "history": [],
       "watchlist": [],
       "rules": {
         "底层逻辑": "赚产业趋势明朗后机构资金抱团形成的趋势惯性收益，以及散户信息差和情绪滞后带来的错误定价收益；不抄底、不猜顶，只吃趋势确认后的主升段。",
@@ -665,69 +407,26 @@
         "交易成本约束": "按月度统计，每月交易次数≤10次，年化换手率控制在3-5倍，佣金加印花税总磨损控制在年化2%以内。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "gpt6_volume_price_timing",
       "name": "GPT-6·量价择时",
       "nickname": "量价择时",
       "system": "基本面筛选+右侧趋势确认+动态仓位管理；只在胜率、赔率和市场环境同时占优时出手；不预测底部、不接飞刀、不向亏损仓位补仓。",
-      "positions": [
-        {
-          "name": "摩尔线程",
-          "code": "688795",
-          "cost": 309.86,
-          "shares": 100,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 309.86,
-          "peak_price": 309.86,
-          "stop_price": 245.0,
-          "pnl": 0.0,
-          "reason": "量价择时：放量启动且刚站上MA20(0~4.5%)，量比最大优先",
-          "ma20": "MA20 308.91 (线上)",
-          "ma60": "MA60 348.30 (线下)"
-        },
-        {
-          "name": "万 科Ａ",
-          "code": "000002",
-          "cost": 3.09,
-          "shares": 6400,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 3.09,
-          "peak_price": 3.09,
-          "stop_price": 2.81,
-          "pnl": 0.0,
-          "reason": "量价择时：放量启动且刚站上MA20(0~4.5%)，量比最大优先",
-          "ma20": "MA20 2.96 (线上)",
-          "ma60": "MA60 3.29 (线下)"
-        }
-      ],
+      "positions": [],
       "base_nav": 1.0,
-      "cash_nav": 0.5998,
-      "nav": 0.9998,
-      "equity_nav": 0.4,
+      "cash_nav": 1.0,
+      "nav": 1.0,
+      "equity_nav": 0.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入万 科Ａ(000002)",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "history": [],
       "watchlist": [],
       "rules": {
         "策略核心": "基本面筛选、右侧趋势确认、动态仓位管理；在控制最大回撤前提下追求长期净值最大化。",
@@ -821,69 +520,26 @@
         "策略复盘": "每20笔交易评估胜率、平均盈利R、平均亏损R、盈亏比、最大连续亏损、最大账户回撤、扣除交易费用后的实际收益及不同行情环境表现；持续负期望则暂停交易并重新验证。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "grok_mainline_hunt",
       "name": "Grok·主线猎杀",
       "nickname": "主线猎杀",
       "system": "主线确认+量价强度+纪律退出；只做确认后的主线龙头与核心跟风，用量价先行信号卡位，严格压低错误成本。",
-      "positions": [
-        {
-          "name": "凡拓数创",
-          "code": "301313",
-          "cost": 88.01,
-          "shares": 200,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 88.01,
-          "peak_price": 88.01,
-          "stop_price": 67.55,
-          "pnl": 0.0,
-          "reason": "主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先",
-          "ma20": "MA20 74.83 (线上)",
-          "ma60": "MA60 53.33 (线上)"
-        },
-        {
-          "name": "旋极信息",
-          "code": "300324",
-          "cost": 6.93,
-          "shares": 2800,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 6.93,
-          "peak_price": 6.93,
-          "stop_price": 5.38,
-          "pnl": 0.0,
-          "reason": "主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先",
-          "ma20": "MA20 4.81 (线上)",
-          "ma60": "MA60 3.95 (线上)"
-        }
-      ],
+      "positions": [],
       "base_nav": 1.0,
-      "cash_nav": 0.5998,
-      "nav": 0.9998,
-      "equity_nav": 0.4,
+      "cash_nav": 1.0,
+      "nav": 1.0,
+      "equity_nav": 0.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入旋极信息(300324)",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "history": [],
       "watchlist": [],
       "rules": {
         "底层逻辑": "赚后知后觉资金和散户接盘的钱；主线一旦由政策、资金、情绪共振形成，会持续吸金数周到数月，股价沿强势均线单边上行；只收割趋势中段最肥的一段。",
@@ -923,51 +579,26 @@
         "成本与赔率": "所有交易考虑印花税加佣金；单笔预期盈亏比不足1.5:1的机会直接放弃。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "minimax_institution_hunter",
       "name": "Minimax·制度猎手",
       "nickname": "制度猎手",
       "system": "让市场先证明它错了再付钱；利用制度错配、情绪错配和时间价值；底仓吃股息与beta，进攻仓只做5–25日波段，组合层设置三级刹车锁定回撤。",
-      "positions": [
-        {
-          "name": "新泉股份",
-          "code": "603179",
-          "cost": 43.62,
-          "shares": 400,
-          "weight": 0.2,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.2,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 43.62,
-          "peak_price": 43.62,
-          "stop_price": 36.13,
-          "pnl": 0.0,
-          "reason": "制度猎手：机构控盘慢牛(MA20>MA60)，低波动与稳健涨幅优先",
-          "ma20": "MA20 44.64 (线下)",
-          "ma60": "MA60 41.40 (线上)"
-        }
-      ],
+      "positions": [],
       "base_nav": 1.0,
-      "cash_nav": 0.7999,
-      "nav": 0.9999,
-      "equity_nav": 0.2,
+      "cash_nav": 1.0,
+      "nav": 1.0,
+      "equity_nav": 0.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "return_pct": -0.01,
-      "max_drawdown_pct": 0.01,
-      "status": "持仓 1 只｜盯盘中",
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)完成，本轮维持现有仓位，无新增成交。",
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9999,
-          "return_pct": -0.01
-        }
-      ],
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
+      "history": [],
       "watchlist": [],
       "rules": {
         "总纲": "不预测市场，只挑交易规则中对自己有利的一侧；通过摩擦成本控制、拥挤度否决和组合层刹车，压低尾部回撤。",
@@ -1023,60 +654,23 @@
         "连亏与连胜机制": "连亏3笔下一笔减半且须行业前5%；连亏5笔停手10日；连赢5笔且各≥+5%，仓位上限+10点。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "buffett_cash_compound",
       "name": "巴菲特·现金复利",
       "nickname": "现金复利",
       "system": "自由现金流与分红复利叠加情绪错杀估值修复；只买护城河稳固、高ROE、自由现金流充沛的垄断级企业，在历史低估区集中持有，泡沫化或逻辑证伪时退出。",
-      "cash_nav": 0.4996,
-      "positions": [
-        {
-          "name": "华夏银行",
-          "code": "600015",
-          "cost": 6.71,
-          "shares": 3700,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 6.71,
-          "peak_price": 6.71,
-          "stop_price": 6.49,
-          "pnl": 0.0,
-          "reason": "现金复利：超大盘低估值护城河，PE×PB最低优先",
-          "ma20": "MA20 6.73 (线下)",
-          "ma60": "MA60 6.47 (线上)"
-        },
-        {
-          "name": "民生银行",
-          "code": "600016",
-          "cost": 3.42,
-          "shares": 7300,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 3.42,
-          "peak_price": 3.42,
-          "stop_price": 3.3,
-          "pnl": 0.0,
-          "reason": "现金复利：超大盘低估值护城河，PE×PB最低优先",
-          "ma20": "MA20 3.47 (线下)",
-          "ma60": "MA60 3.50 (线下)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9996,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.5,
-      "return_pct": -0.04,
-      "max_drawdown_pct": 0.04,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "底层逻辑": [
           "自由现金流与分红复利（股东盈余）：买入具备垄断壁垒、无需持续大额资本开支即可持续产生现金的商业机器，靠企业盈利增长与高比例分红滚雪球。",
@@ -1119,71 +713,28 @@
           "逻辑证伪即清仓，估值泡沫即兑现：不因波动交出筹码，但绝不陪泡沫一起坠落。"
         ]
       },
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9996,
-          "return_pct": -0.04
-        }
-      ],
+      "history": [],
       "watchlist": [],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入民生银行(600016)",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "danbin_time_rose",
       "name": "但斌·时间的玫瑰",
       "nickname": "时间的玫瑰",
       "system": "只赚时代级大潮与商业壁垒复利的钱：一边是世界改变不了的顶级消费垄断与成瘾性商业模式，一边是改变世界的颠覆性科技与算力底座赢家；时代龙头集中持有，触及净值回撤红线强制降仓。",
-      "cash_nav": 0.4996,
-      "positions": [
-        {
-          "name": "贵州茅台",
-          "code": "600519",
-          "cost": 1512.47,
-          "shares": 100,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 1512.47,
-          "peak_price": 1512.47,
-          "stop_price": 1441.31,
-          "pnl": 0.0,
-          "reason": "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先",
-          "ma20": "MA20 1463.07 (线上)",
-          "ma60": "MA60 1365.52 (线上)"
-        },
-        {
-          "name": "长江电力",
-          "code": "600900",
-          "cost": 30.53,
-          "shares": 800,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 30.53,
-          "peak_price": 30.53,
-          "stop_price": 29.35,
-          "pnl": 0.0,
-          "reason": "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先",
-          "ma20": "MA20 30.87 (线下)",
-          "ma60": "MA60 29.63 (线上)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9996,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.5,
-      "return_pct": -0.04,
-      "max_drawdown_pct": 0.04,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "底层逻辑": [
           "世界改变不了的（顶级消费垄断与成瘾性商业模式）：依靠极高毛利率、无需持续大额资本开支的印钞能力与自主提价权，赚永续现金流滚雪球的钱。",
@@ -1224,71 +775,28 @@
           "敬畏市场，守住净值底线：长期持有不等于死扛熊市，触及净值回撤红线必须果断降仓保命。"
         ]
       },
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9996,
-          "return_pct": -0.04
-        }
-      ],
+      "history": [],
       "watchlist": [],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入长江电力(600900)",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "duan_yongping_benfen",
       "name": "段永平·本分守正",
       "nickname": "本分守正",
       "system": "买股票就是买公司、买公司未来现金流的折现；靠不为清单过滤陷阱，只赚顶级商业模式永续现金流与市场先生非理性折价两笔踏实的钱；零杠杆，空仓视角重审替代机械价格止损。",
-      "cash_nav": 0.4996,
-      "positions": [
-        {
-          "name": "宁德时代",
-          "code": "300750",
-          "cost": 204.3,
-          "shares": 100,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 204.3,
-          "peak_price": 204.3,
-          "stop_price": 185.05,
-          "pnl": 0.0,
-          "reason": "本分守正：好生意逆向回调，回撤幅度与低换手优先",
-          "ma20": "MA20 225.70 (线下)",
-          "ma60": "MA60 262.09 (线下)"
-        },
-        {
-          "name": "紫金矿业",
-          "code": "601899",
-          "cost": 24.92,
-          "shares": 1000,
-          "weight": 0.25,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.25,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 24.92,
-          "peak_price": 24.92,
-          "stop_price": 22.73,
-          "pnl": 0.0,
-          "reason": "本分守正：好生意逆向回调，回撤幅度与低换手优先",
-          "ma20": "MA20 24.97 (线下)",
-          "ma60": "MA60 28.35 (线下)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9996,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.5,
-      "return_pct": -0.04,
-      "max_drawdown_pct": 0.04,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "底层逻辑": [
           "顶级商业模式的永续现金流：持有未来10年依然清晰可见、拥有极强护城河与定价权的垄断企业，赚企业自身持续创造自由现金流的复利。",
@@ -1332,71 +840,28 @@
           "有好价格就满仓，没有就空仓等：永远不加杠杆，永远不降低标准去买平庸的股票。"
         ]
       },
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9996,
-          "return_pct": -0.04
-        }
-      ],
+      "history": [],
       "watchlist": [],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入紫金矿业(601899)",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     },
     {
       "id": "space_bunny_anti_crowding",
       "name": "Space Bunny·逆拥挤",
       "nickname": "逆拥挤",
       "system": "拥挤是市场共识的强度刻度，逆是全部动作；每次逆用现金流质量担保。赚追高共识资金、被叙事抛弃的基本面、制度强制卖压三类人的钱，主引擎是分红再投资；三闸门加趋势闸筛选，拥挤度优先决定卖出。",
-      "cash_nav": 0.6998,
-      "positions": [
-        {
-          "name": "中国人寿",
-          "code": "601628",
-          "cost": 35.96,
-          "shares": 400,
-          "weight": 0.15,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.15,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 35.96,
-          "peak_price": 35.96,
-          "stop_price": 33.94,
-          "pnl": 0.0,
-          "reason": "逆拥挤：极低换手冷门低估值，换手率最低优先",
-          "ma20": "MA20 35.55 (线上)",
-          "ma60": "MA60 35.99 (线下)"
-        },
-        {
-          "name": "中国石油",
-          "code": "601857",
-          "cost": 12.52,
-          "shares": 1100,
-          "weight": 0.15,
-          "sellable_weight": 0.0,
-          "locked_weight": 0.15,
-          "buy_date": "2026-12-08",
-          "pending_sell_reason": null,
-          "current": 12.52,
-          "peak_price": 12.52,
-          "stop_price": 11.65,
-          "pnl": 0.0,
-          "reason": "逆拥挤：极低换手冷门低估值，换手率最低优先",
-          "ma20": "MA20 12.46 (线上)",
-          "ma60": "MA60 12.20 (线上)"
-        }
-      ],
+      "cash_nav": 1.0,
+      "positions": [],
       "base_nav": 1.0,
-      "nav": 0.9998,
+      "nav": 1.0,
       "realized_pnl": 0.0,
       "unrealized_pnl": 0.0,
-      "equity_nav": 0.3,
-      "return_pct": -0.02,
-      "max_drawdown_pct": 0.02,
-      "status": "持仓 2 只｜T+1实盘跟踪中",
+      "equity_nav": 0.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "status": "空仓等待信号",
       "rules": {
         "核心风格": "逆·拥·挤：拥挤是市场共识的强度刻度，逆是全部动作；每次逆必须用现金流质量做担保，否则只是接飞刀。",
         "赚钱逻辑": [
@@ -1430,203 +895,21 @@
           "年换手8次以内、单笔5万以上、每年体检一次。"
         ]
       },
-      "history": [
-        {
-          "date": "2026-12-08",
-          "nav": 0.9998,
-          "return_pct": -0.02
-        }
-      ],
+      "history": [],
       "watchlist": [],
-      "last_review_time": "2026-12-08 12:43",
-      "last_review_result": "全A股扫描(5580只)成交：买入中国石油(601857)",
+      "last_review_time": "",
+      "last_review_result": "已重置为初始净值 1.0000，等待全A股扫描。",
       "start_date": "2026-12-07",
-      "elapsed_days": 1
+      "elapsed_days": 0
     }
   ],
   "custom_strategy_slots": [],
-  "trade_feed": [
-    {
-      "time": "12:43",
-      "strategy": "逆拥挤",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "中国石油(601857) 15% @ 12.52｜逆拥挤：极低换手冷门低估值，换手率最低优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "本分守正",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "紫金矿业(601899) 25% @ 24.92｜本分守正：好生意逆向回调，回撤幅度与低换手优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "时间的玫瑰",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "长江电力(600900) 25% @ 30.53｜时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "现金复利",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "民生银行(600016) 25% @ 3.42｜现金复利：超大盘低估值护城河，PE×PB最低优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "主线猎杀",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "旋极信息(300324) 20% @ 6.93｜主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "量价择时",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "万 科Ａ(000002) 20% @ 3.09｜量价择时：放量启动且刚站上MA20(0~4.5%)，量比最大优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "量价波段",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "北京银行(601169) 20% @ 6.18｜量价波段：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "右侧猎杀",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "四川长虹(600839) 20% @ 9.14｜右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "主线擒龙",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "润和软件(300339) 20% @ 43.00｜主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "赔率猎手",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "摩尔线程(688795) 20% @ 309.86｜赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "主线铁律",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "新易盛(300502) 20% @ 184.06｜主线铁律：MA5>MA10>MA20多头排列且涨幅0-5.5%，成交额最大优先"
-    },
-    {
-      "time": "12:43",
-      "strategy": "潮信红利",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "格力电器(000651) 20% @ 40.56｜红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "逆拥挤",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "中国人寿(601628) 15% @ 35.96｜逆拥挤：极低换手冷门低估值，换手率最低优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "本分守正",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "宁德时代(300750) 25% @ 204.30｜本分守正：好生意逆向回调，回撤幅度与低换手优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "时间的玫瑰",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "贵州茅台(600519) 25% @ 1512.47｜时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "现金复利",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "华夏银行(600015) 25% @ 6.71｜现金复利：超大盘低估值护城河，PE×PB最低优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "制度猎手",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "新泉股份(603179) 20% @ 43.62｜制度猎手：机构控盘慢牛(MA20>MA60)，低波动与稳健涨幅优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "主线猎杀",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "凡拓数创(301313) 20% @ 88.01｜主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "量价择时",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "摩尔线程(688795) 20% @ 309.86｜量价择时：放量启动且刚站上MA20(0~4.5%)，量比最大优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "量价波段",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "沪农商行(601825) 20% @ 9.58｜量价波段：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "右侧猎杀",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "常山北明(000158) 20% @ 24.57｜右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "主线擒龙",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "上海贝岭(600171) 20% @ 22.86｜主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "赔率猎手",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "星网锐捷(002396) 20% @ 25.35｜赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "主线铁律",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "中际旭创(300308) 20% @ 416.29｜主线铁律：MA5>MA10>MA20多头排列且涨幅0-5.5%，成交额最大优先"
-    },
-    {
-      "time": "12:40",
-      "strategy": "潮信红利",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "中国建筑(601668) 20% @ 4.66｜红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先"
-    }
-  ],
-  "last_trade_date": "2026-12-08",
+  "trade_feed": [],
+  "last_trade_date": "",
   "market_meta": {
-    "universe_size": 5580,
-    "enriched_count": 211,
-    "updated_at": "2026-12-08 12:43",
-    "mode": "盘中全A股扫描推演"
+    "universe_size": 0,
+    "enriched_count": 0,
+    "updated_at": "",
+    "mode": "已重置，待全A股扫描"
   }
 }
