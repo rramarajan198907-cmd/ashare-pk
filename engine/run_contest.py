@@ -299,35 +299,69 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
     }
 
 
+def _fetch_realtime_index_prices() -> dict:
+    """直拉上证指数(sh000001)与沪深300(sh000300)的盘中实时点位，避免盘中K线滞后一日。"""
+    url = "https://hq.sinajs.cn/list=sh000001,sh000300"
+    out = {}
+    try:
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("gbk", errors="ignore")
+        for line in raw.strip().splitlines():
+            if "=" not in line or '"' not in line:
+                continue
+            sym = line.split("=")[0].split("_")[-1].strip()
+            fields = line.split('"')[1].split(",")
+            if len(fields) > 3:
+                px = float(fields[3] or 0)
+                if px > 0:
+                    out[sym] = round(px, 2)
+    except Exception as e:
+        print(f"[WARN] 实时指数点位拉取失败，回退使用K线最新收盘: {e}")
+    return out
+
+
 def fetch_market_regime(universe: dict) -> dict:
-    """基于新浪真实指数80日K线（上证 sh000001 / 沪深300 sh000300）与全市场快照计算大盘环境。
+    """基于新浪真实指数80日K线 + 实时指数点位（上证 sh000001 / 沪深300 sh000300）与全市场快照计算大盘环境。
     不编造任何数据：若指数拉取失败则保守降档为震荡(neutral)。"""
     sh = fetch_kline_indicators("sh000001")
     hs300 = fetch_kline_indicators("sh000300")
+    rt = _fetch_realtime_index_prices()
     total = len(universe)
     up_cnt = sum(1 for v in universe.values() if v["chg_pct"] > 0)
     limit_down_cnt = sum(1 for v in universe.values() if v["chg_pct"] <= -(v["limit_pct"] - 0.5))
     total_amount_yi = round(sum(v["amount_yi"] for v in universe.values()), 1)
     up_ratio = round(up_cnt / total, 4) if total > 0 else 0.5
 
-    sh_above_ma20 = bool(sh and sh["last_close"] >= sh["ma20"])
-    sh_above_ma60 = bool(sh and sh["last_close"] >= sh["ma60"])
-    hs300_above_ma20 = bool(hs300 and hs300["last_close"] >= hs300["ma20"])
-    hs300_above_ma60 = bool(hs300 and hs300["last_close"] >= hs300["ma60"])
+    sh_px = rt.get("sh000001") or (sh["last_close"] if sh else 0.0)
+    hs300_px = rt.get("sh000300") or (hs300["last_close"] if hs300 else 0.0)
+
+    sh_above_ma20 = bool(sh and sh_px >= sh["ma20"])
+    sh_above_ma60 = bool(sh and sh_px >= sh["ma60"])
+    hs300_above_ma20 = bool(hs300 and hs300_px >= hs300["ma20"])
+    hs300_above_ma60 = bool(hs300 and hs300_px >= hs300["ma60"])
 
     if not sh and not hs300:
         regime = "neutral"
-    elif ((not sh_above_ma60) and (not hs300_above_ma60)) or limit_down_cnt >= 35 or up_ratio < 0.30:
+    elif (
+        ((not sh_above_ma20) and (not hs300_above_ma20) and (not sh_above_ma60) and (not hs300_above_ma60))
+        or limit_down_cnt >= 35
+        or up_ratio < 0.30
+    ):
         regime = "defensive"
-    elif (sh_above_ma20 or hs300_above_ma20) and up_ratio >= 0.48 and limit_down_cnt < 25:
+    elif (
+        (sh_above_ma20 and sh_above_ma60)
+        or (hs300_above_ma20 and hs300_above_ma60)
+        or ((sh_above_ma20 or hs300_above_ma20) and up_ratio >= 0.55 and limit_down_cnt < 20)
+    ):
         regime = "offensive"
     else:
         regime = "neutral"
 
     label_map = {"offensive": "进攻", "neutral": "震荡", "defensive": "防守"}
     print(
-        f"[INFO] 大盘环境：{label_map[regime]}({regime})｜上证站MA20={sh_above_ma20}/MA60={sh_above_ma60}"
-        f"｜沪深300站MA20={hs300_above_ma20}/MA60={hs300_above_ma60}"
+        f"[INFO] 大盘环境：{label_map[regime]}({regime})｜上证 {sh_px:.2f}(MA20={sh_above_ma20}/MA60={sh_above_ma60})"
+        f"｜沪深300 {hs300_px:.2f}(MA20={hs300_above_ma20}/MA60={hs300_above_ma60})"
         f"｜上涨家数占比={up_ratio*100:.1f}%｜跌停家数={limit_down_cnt}｜两市成交≈{total_amount_yi:.0f}亿"
     )
     return {
