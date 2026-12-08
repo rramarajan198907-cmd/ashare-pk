@@ -285,6 +285,8 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
     ret20 = (closes[-1] - closes[-20]) / closes[-20] * 100 if len(closes) >= 20 else 0.0
 
     return {
+        "last_close": round(closes[-1], 2),
+        "bars_count": len(closes),
         "ma5": round(ma5, 2),
         "ma10": round(ma10, 2),
         "ma20": round(ma20, 2),
@@ -294,6 +296,50 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
         "atr_pct": round(atr14 / closes[-1], 4) if closes[-1] > 0 else 0.02,
         "high60": round(high60, 2),
         "ret20": round(ret20, 2),
+    }
+
+
+def fetch_market_regime(universe: dict) -> dict:
+    """基于新浪真实指数80日K线（上证 sh000001 / 沪深300 sh000300）与全市场快照计算大盘环境。
+    不编造任何数据：若指数拉取失败则保守降档为震荡(neutral)。"""
+    sh = fetch_kline_indicators("sh000001")
+    hs300 = fetch_kline_indicators("sh000300")
+    total = len(universe)
+    up_cnt = sum(1 for v in universe.values() if v["chg_pct"] > 0)
+    limit_down_cnt = sum(1 for v in universe.values() if v["chg_pct"] <= -(v["limit_pct"] - 0.5))
+    total_amount_yi = round(sum(v["amount_yi"] for v in universe.values()), 1)
+    up_ratio = round(up_cnt / total, 4) if total > 0 else 0.5
+
+    sh_above_ma20 = bool(sh and sh["last_close"] >= sh["ma20"])
+    sh_above_ma60 = bool(sh and sh["last_close"] >= sh["ma60"])
+    hs300_above_ma20 = bool(hs300 and hs300["last_close"] >= hs300["ma20"])
+    hs300_above_ma60 = bool(hs300 and hs300["last_close"] >= hs300["ma60"])
+
+    if not sh and not hs300:
+        regime = "neutral"
+    elif ((not sh_above_ma60) and (not hs300_above_ma60)) or limit_down_cnt >= 35 or up_ratio < 0.30:
+        regime = "defensive"
+    elif (sh_above_ma20 or hs300_above_ma20) and up_ratio >= 0.48 and limit_down_cnt < 25:
+        regime = "offensive"
+    else:
+        regime = "neutral"
+
+    label_map = {"offensive": "进攻", "neutral": "震荡", "defensive": "防守"}
+    print(
+        f"[INFO] 大盘环境：{label_map[regime]}({regime})｜上证站MA20={sh_above_ma20}/MA60={sh_above_ma60}"
+        f"｜沪深300站MA20={hs300_above_ma20}/MA60={hs300_above_ma60}"
+        f"｜上涨家数占比={up_ratio*100:.1f}%｜跌停家数={limit_down_cnt}｜两市成交≈{total_amount_yi:.0f}亿"
+    )
+    return {
+        "regime": regime,
+        "regime_label": label_map[regime],
+        "sh_above_ma20": sh_above_ma20,
+        "sh_above_ma60": sh_above_ma60,
+        "hs300_above_ma20": hs300_above_ma20,
+        "hs300_above_ma60": hs300_above_ma60,
+        "up_ratio": up_ratio,
+        "limit_down_cnt": limit_down_cnt,
+        "total_amount_yi": total_amount_yi,
     }
 
 
@@ -413,12 +459,12 @@ def push_feed(data: dict, now_str: str, strategy_nick: str, tag_type: str, tag_t
 
 
 def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now_str: str, data: dict) -> bool:
-    if s["cash_nav"] < weight or weight <= 0.01:
+    fee = round(weight * BUY_FEE_RATE, 5)
+    if s["cash_nav"] < weight + fee or weight <= 0.01:
         return False
     # 涨停买不进保护
     if stk["chg_pct"] >= stk["limit_pct"] - 0.3:
         return False
-    fee = round(weight * BUY_FEE_RATE, 5)
     s["cash_nav"] = round(s["cash_nav"] - weight - fee, 4)
     existing = next((p for p in s["positions"] if p["code"] == stk["code"]), None)
     if existing:
@@ -428,6 +474,8 @@ def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now
         existing["locked_weight"] = round(existing.get("locked_weight", 0) + weight, 4)
         existing["shares"] = max(100, int((new_w * 100000) / existing["cost"] // 100 * 100))
         existing["peak_price"] = max(existing.get("peak_price", stk["price"]), stk["price"])
+        existing["add_count"] = int(existing.get("add_count", 0)) + 1
+        existing["last_add_date"] = today
         existing["reason"] = reason
         push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "加仓 T+1",
                   f"{stk['name']}({stk['code']}) +{int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
@@ -441,6 +489,10 @@ def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now
             "sellable_weight": 0.0,
             "locked_weight": round(weight, 4),
             "buy_date": today,
+            "last_add_date": None,
+            "add_count": 0,
+            "tp_stage": 0,
+            "breakeven_armed": False,
             "pending_sell_reason": None,
             "current": stk["price"],
             "peak_price": stk["price"],
@@ -450,6 +502,7 @@ def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now
             "ma20": f"MA20 {stk['ma20']:.2f}",
             "ma60": f"MA60 {stk['ma60']:.2f}",
         })
+        s["last_open_date"] = today
         push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "买入 T+1",
                   f"{stk['name']}({stk['code']}) {int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
     return True
@@ -525,53 +578,533 @@ def recalc_strategy(s: dict, universe: dict, enriched: dict, today: str, is_clos
     s["max_drawdown_pct"] = round(max(float(s.get("max_drawdown_pct", 0)), dd), 2)
 
 
-def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_str: str, data: dict):
+LOW_FREQ_STRATEGIES = {
+    "buffett_cash_compound",
+    "danbin_time_rose",
+    "duan_yongping_benfen",
+    "space_bunny_anti_crowding",
+}
+TAIL_ONLY_STRATEGIES = {
+    "hunyuan_mainline_dragon",
+    "doubao_volume_price_band",
+}
+TAIL_WINDOW_START = dtime(14, 30)
+TAIL_WINDOW_END = dtime(14, 57)
+
+
+def _days_between(d1: str | None, d2: str) -> int:
+    if not d1:
+        return 999
+    try:
+        dt1 = datetime.strptime(d1, "%Y-%m-%d").date()
+        dt2 = datetime.strptime(d2, "%Y-%m-%d").date()
+        return (dt2 - dt1).days
+    except Exception:
+        return 999
+
+
+def _current_drawdown_pct(s: dict) -> float:
+    hist = s.get("history") or []
+    cur_nav = float(s.get("nav", 1.0))
+    peak = max([1.0] + [float(h.get("nav", 1.0)) for h in hist] + [cur_nav])
+    return round((peak - cur_nav) / peak * 100.0, 2) if peak > 0 else 0.0
+
+
+def compute_strategy_budget(s: dict, regime_info: dict) -> dict:
+    """按各策略自身的大盘环境档位与账户净值回撤熔断规则，计算本轮总仓位上限与熔断动作。"""
     sid = s["id"]
-    held = {p["code"] for p in s["positions"]}
+    reg = regime_info.get("regime", "neutral")
+    dd = _current_drawdown_pct(s)
+    sh_ma20 = regime_info.get("sh_above_ma20", True)
+    hs300_ma20 = regime_info.get("hs300_above_ma20", True)
+    sh_ma60 = regime_info.get("sh_above_ma60", True)
+
+    cap = 0.60
+    single_cap = 0.30
+    max_positions = 3
+    block_open = False
+    force_half = False
+    force_clear = False
+    force_cap = None
+    note = ""
+
+    if sid == "right_trend_main":
+        cap = {"offensive": 0.80, "neutral": 0.50, "defensive": 0.25}[reg]
+        single_cap = 0.30
+        if dd >= 10.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发防守锁仓"
+    elif sid == "gemini_zero_twin":
+        cap = {"offensive": 0.85, "neutral": 0.45, "defensive": 0.15}[reg]
+        single_cap = 0.35
+        if dd >= 5.0:
+            cap = min(cap, 0.20)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发5%熔断，锁仓20%暂停开新仓"
+    elif sid == "deepseek_odds_hunter":
+        cap = {"offensive": 0.80, "neutral": 0.50, "defensive": 0.25}[reg]
+        single_cap = 0.30
+        if dd >= 10.0:
+            cap = min(cap, 0.40)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发一级熔断(≤40%)"
+    elif sid == "hunyuan_mainline_dragon":
+        cap = {"offensive": 0.85, "neutral": 0.45, "defensive": 0.20}[reg]
+        if not sh_ma20:
+            cap = min(cap, 0.20)
+        single_cap = 0.30
+        if dd >= 12.0:
+            cap = min(cap, 0.10)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发12%停手熔断"
+        elif dd >= 8.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发8%降仓熔断(≤30%)"
+    elif sid == "kimi_right_hunt":
+        cap = {"offensive": 0.85, "neutral": 0.40, "defensive": 0.10}[reg]
+        if not sh_ma60 and reg == "defensive":
+            cap = min(cap, 0.10)
+        single_cap = 0.30
+        if dd >= 15.0:
+            cap = 0.0
+            block_open = True
+            force_clear = True
+            note = f"回撤{dd:.1f}%触发15%清仓熔断"
+        elif dd >= 10.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发10%降仓熔断(≤30%)"
+    elif sid == "doubao_volume_price_band":
+        cap = {"offensive": 0.85, "neutral": 0.55, "defensive": 0.20}[reg]
+        if not hs300_ma20 and reg == "defensive":
+            cap = min(cap, 0.20)
+        single_cap = 0.30
+        if dd >= 10.0:
+            cap = min(cap, 0.20)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发10%防守熔断(≤20%)"
+        elif dd >= 5.0:
+            cap = min(cap, 0.50)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发5%降仓熔断(暂停开新仓)"
+    elif sid == "gpt6_volume_price_timing":
+        cap = {"offensive": 0.80, "neutral": 0.45, "defensive": 0.15}[reg]
+        single_cap = 0.30
+        if dd >= 12.0:
+            cap = 0.0
+            block_open = True
+            force_clear = True
+            note = f"回撤{dd:.1f}%触发12%停止交易熔断"
+        elif dd >= 8.0:
+            cap = min(cap, 0.10)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发8%压仓熔断(≤10%)"
+        elif dd >= 5.0:
+            cap = min(cap, 0.40)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发5%降半仓熔断"
+    elif sid == "grok_mainline_hunt":
+        cap = {"offensive": 0.80, "neutral": 0.45, "defensive": 0.20}[reg]
+        single_cap = 0.30
+        if dd >= 12.0:
+            cap = 0.0
+            block_open = True
+            force_clear = True
+            note = f"回撤{dd:.1f}%触发12%强制空仓熔断"
+        elif dd >= 8.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发8%降仓熔断(≤30%)"
+    elif sid == "minimax_institution_hunter":
+        cap = {"offensive": 0.75, "neutral": 0.55, "defensive": 0.25}[reg]
+        single_cap = 0.30
+        if dd >= 15.0:
+            cap = 0.0
+            block_open = True
+            force_clear = True
+            note = f"回撤{dd:.1f}%触发三级刹车(-15%全清)"
+        elif dd >= 10.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            force_half = True
+            note = f"回撤{dd:.1f}%触发二级刹车(-10%减半)"
+        elif dd >= 6.0:
+            cap = min(cap, 0.40)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发一级刹车(-6%暂停开新仓)"
+    elif sid == "buffett_cash_compound":
+        # 长期价值复利：不受短期大盘均线左右，允许高集中度长拿
+        cap = 0.90
+        single_cap = 0.40
+        max_positions = 3
+    elif sid == "danbin_time_rose":
+        cap = {"offensive": 0.90, "neutral": 0.75, "defensive": 0.45}[reg]
+        single_cap = 0.40
+        max_positions = 3
+        if dd >= 15.0:
+            cap = 0.20
+            block_open = True
+            force_cap = 0.20
+            note = f"回撤{dd:.1f}%触发15%熔断(总仓压至≤20%)"
+        elif dd >= 12.0:
+            cap = min(cap, 0.45)
+            block_open = True
+            force_half = True
+            note = f"回撤{dd:.1f}%触发12%熔断(无条件减仓一半)"
+    elif sid == "duan_yongping_benfen":
+        # 长期价值守正：零杠杆、重仓集中、不受短期大盘均线扰动
+        cap = 0.90
+        single_cap = 0.45
+        max_positions = 3
+    elif sid == "space_bunny_anti_crowding":
+        # 逆拥挤：单票上限 20%、总仓位上限 65%（保留机动现金）
+        cap = 0.65
+        single_cap = 0.20
+        max_positions = 3
+
+    return {
+        "cap": cap,
+        "single_cap": single_cap,
+        "max_positions": max_positions,
+        "block_open": block_open,
+        "force_half": force_half,
+        "force_clear": force_clear,
+        "force_cap": force_cap,
+        "dd": dd,
+        "note": note,
+    }
+
+
+def run_strategy_rules(
+    s: dict,
+    enriched: dict,
+    universe: dict,
+    today: str,
+    now: datetime,
+    data: dict,
+    regime_info: dict,
+):
+    sid = s["id"]
+    now_str = now.strftime("%H:%M")
     pool = list(enriched.values())
     actions = []
+    notes = []
 
-    def pnl_pct(p):
-        return (p["current"] - p["cost"]) / p["cost"] * 100 if p["cost"] > 0 else 0.0
+    budget = compute_strategy_budget(s, regime_info)
+    if budget["note"]:
+        notes.append(budget["note"])
 
-    # 1. 先检查现有持仓的止损/止盈/风控（严格 T+1）
+    def pnl_pct(p, cur_price):
+        return (cur_price - p["cost"]) / p["cost"] * 100.0 if p["cost"] > 0 else 0.0
+
+    # A. 账户级回撤熔断强平 / 强减（严格 T+1，只对可卖仓位或挂单执行）
+    sold_today = set(s.get("sold_today_codes", [])) if s.get("sold_today_date") == today else set()
+    pre_codes = {p["code"] for p in s["positions"]}
+    if budget["force_clear"] and s["positions"]:
+        for i in range(len(s["positions"]) - 1, -1, -1):
+            p = s["positions"][i]
+            if sell_position(s, i, 1.0, budget["note"], False, now_str, data, universe):
+                actions.append(f"熔断清仓{p['name']}")
+    elif budget["force_cap"] is not None and s["positions"]:
+        cur_w = sum(float(p.get("weight", 0)) for p in s["positions"])
+        if cur_w > budget["force_cap"] + 0.02:
+            for i in range(len(s["positions"]) - 1, -1, -1):
+                cur_w = sum(float(x.get("weight", 0)) for x in s["positions"])
+                if cur_w <= budget["force_cap"] + 0.02:
+                    break
+                p = s["positions"][i]
+                if float(p.get("sellable_weight", 0)) > 0.0001:
+                    if sell_position(s, i, 0.5, budget["note"], False, now_str, data, universe):
+                        actions.append(f"熔断压仓{p['name']}")
+    elif budget["force_half"] and s["positions"]:
+        for i in range(len(s["positions"]) - 1, -1, -1):
+            p = s["positions"][i]
+            if float(p.get("sellable_weight", 0)) > 0.0001 and not p.get("circuit_halved"):
+                if sell_position(s, i, 0.5, budget["note"], False, now_str, data, universe):
+                    p["circuit_halved"] = True
+                    actions.append(f"熔断减半{p['name']}")
+
+    # B. 13 个策略各自独立的持仓止损 / 止盈 / 保本 / 时间止损 / 泡沫兑现（严格 T+1）
     for i in range(len(s["positions"]) - 1, -1, -1):
         p = s["positions"][i]
         stk = enriched.get(p["code"])
         if not stk:
             continue
-        ret = pnl_pct(p)
+        cur = stk["price"]
+        p["peak_price"] = max(float(p.get("peak_price", cur)), cur)
+        ret = pnl_pct(p, cur)
+        dd_from_peak = (p["peak_price"] - cur) / p["peak_price"] * 100.0 if p["peak_price"] > 0 else 0.0
+        hold_days = _days_between(p.get("buy_date"), today)
         hard_stop = -10.0 if p["code"].startswith(("300", "301", "688")) else -7.0
-        if sid in ("buffett_cash_compound", "duan_yongping_benfen"):
+        sellable = float(p.get("sellable_weight", 0))
+        tp_stage = int(p.get("tp_stage", 0))
+
+        if sid == "right_trend_main":
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif cur < stk["ma60"]:
+                if sell_position(s, i, 1.0, "跌破MA60中期趋势线清仓", False, now_str, data, universe):
+                    actions.append(f"破MA60清仓{p['name']}")
+            elif ret >= 15.0 and cur < stk["ma20"] and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, "浮盈≥15%跌破MA20锁利减半", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"MA20锁利{p['name']}")
+
+        elif sid == "gemini_zero_twin":
+            if ret >= 10.0:
+                p["breakeven_armed"] = True
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif p.get("breakeven_armed") and cur < p["cost"]:
+                if sell_position(s, i, 1.0, "触发+10%保本止损线离场", False, now_str, data, universe):
+                    actions.append(f"保本离场{p['name']}")
+            elif ret >= 20.0 and (cur < stk["ma5"] or dd_from_peak >= 7.0):
+                if sell_position(s, i, 1.0, "浮盈≥20%触发移动止盈(破MA5/高点回撤7%)", False, now_str, data, universe):
+                    actions.append(f"移动止盈{p['name']}")
+            elif cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "跌破MA20趋势线离场", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+
+        elif sid == "deepseek_odds_hunter":
+            p["stop_price"] = max(float(p.get("stop_price", 0)), round(cur - 2.0 * stk["atr14"], 2))
+            if cur < p["stop_price"]:
+                if sell_position(s, i, 1.0, f"触发2×ATR移动止损({p['stop_price']})", False, now_str, data, universe):
+                    actions.append(f"ATR止损{p['name']}")
+            elif ret >= 20.0 and dd_from_peak >= 15.0:
+                if sell_position(s, i, 1.0, "浮盈≥20%自高点回撤15%清仓止盈", False, now_str, data, universe):
+                    actions.append(f"回撤止盈{p['name']}")
+            elif ret >= 20.0 and dd_from_peak >= 10.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, "浮盈≥20%自高点回撤10%减半止盈", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"止盈减半{p['name']}")
+
+        elif sid == "hunyuan_mainline_dragon":
+            if ret >= 10.0:
+                p["breakeven_armed"] = True
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif p.get("breakeven_armed") and cur < p["cost"]:
+                if sell_position(s, i, 1.0, "触发+10%保本止损线离场", False, now_str, data, universe):
+                    actions.append(f"保本离场{p['name']}")
+            elif cur < stk["ma10"]:
+                if sell_position(s, i, 1.0, "跌破MA10趋势线清仓", False, now_str, data, universe):
+                    actions.append(f"破MA10清仓{p['name']}")
+            elif hold_days >= 14 and ret < 3.0:
+                if sell_position(s, i, 1.0, "持有超10个交易日浮盈<3%时间止损", False, now_str, data, universe):
+                    actions.append(f"时间止损{p['name']}")
+            elif ret >= 15.0 and (cur < stk["ma5"] or (stk["vol_ratio"] >= 2.0 and stk["chg_pct"] < 2.0)) and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, "浮盈≥15%破MA5/放量滞涨减半", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"止盈减半{p['name']}")
+
+        elif sid == "kimi_right_hunt":
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif cur < stk["ma60"] or dd_from_peak >= 12.0:
+                if sell_position(s, i, 1.0, "破MA60或自高点回撤≥12%清仓", False, now_str, data, universe):
+                    actions.append(f"趋势清仓{p['name']}")
+            elif ret >= 25.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.33, "浮盈≥25%第一段止盈卖1/3", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"一段止盈{p['name']}")
+            elif tp_stage == 1 and cur < stk["ma20"] and sellable > 0.0001:
+                if sell_position(s, i, 0.5, "跌破MA20第二段止盈再卖1/3", False, now_str, data, universe):
+                    p["tp_stage"] = 2
+                    actions.append(f"二段止盈{p['name']}")
+
+        elif sid == "doubao_volume_price_band":
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "跌破MA20趋势锚点清仓", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+            elif dd_from_peak >= 8.0 and ret > 0:
+                if sell_position(s, i, 1.0, "自阶段高点回落≥8%止盈清仓", False, now_str, data, universe):
+                    actions.append(f"高点回落止盈{p['name']}")
+            elif ret >= 30.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, "累计盈利≥30%先止盈50%", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"止盈减半{p['name']}")
+
+        elif sid == "gpt6_volume_price_timing":
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "跌破MA20趋势线清仓", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+            elif ret >= 14.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.33, "盈利达2R(+14%)卖出1/3", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"2R止盈{p['name']}")
+            elif cur < stk["ma10"] and stk["vol_ratio"] >= 1.5 and tp_stage < 2 and sellable > 0.0001:
+                if sell_position(s, i, 0.33, "跌破MA10且放量减仓1/3", False, now_str, data, universe):
+                    p["tp_stage"] = 2
+                    actions.append(f"破MA10减仓{p['name']}")
+
+        elif sid == "grok_mainline_hunt":
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "跌破MA20趋势线清仓", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+            elif stk["chg_pct"] <= -5.0 and stk["vol_ratio"] >= 1.8:
+                if sell_position(s, i, 1.0, "高位放量长阴(跌≥5%且放量)清仓", False, now_str, data, universe):
+                    actions.append(f"放量长阴离场{p['name']}")
+            elif ret >= 25.0 and cur < stk["ma5"]:
+                if sell_position(s, i, 1.0, "浮盈≥25%后跌破MA5移动止盈", False, now_str, data, universe):
+                    actions.append(f"MA5移动止盈{p['name']}")
+
+        elif sid == "minimax_institution_hunter":
+            # 吊灯移动止损：初始取 -8% 与 -2*ATR 较宽者；盈利后上移至最高价-3*ATR（+15%保本，+25%放宽至-5*ATR）
+            init_stop = min(round(p["cost"] * 0.92, 2), round(p["cost"] - 2.0 * stk["atr14"], 2))
+            if ret >= 25.0:
+                trail = max(p["cost"], round(p["peak_price"] - 5.0 * stk["atr14"], 2))
+            elif ret >= 15.0:
+                trail = max(p["cost"], round(p["peak_price"] - 3.0 * stk["atr14"], 2))
+            else:
+                trail = init_stop
+            p["stop_price"] = max(float(p.get("stop_price", init_stop)), trail)
+            if cur < p["stop_price"]:
+                if sell_position(s, i, 1.0, f"触发吊灯移动止损({p['stop_price']})", False, now_str, data, universe):
+                    actions.append(f"吊灯止损{p['name']}")
+            elif cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "有效跌破MA20无条件止损", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+
+        elif sid == "buffett_cash_compound":
+            # 长期价值：不因短线波动止损，仅 -20% 基本面重审清仓或估值严重泡沫化分批兑现
             if ret <= -20.0:
-                if sell_position(s, i, 1.0, "浮亏达-20%触发基本面重审清仓", False, now_str, data, universe):
-                    actions.append(f"清仓{p['name']}")
+                if sell_position(s, i, 1.0, "浮亏达-20%触发空仓视角基本面重审清仓", False, now_str, data, universe):
+                    actions.append(f"重审清仓{p['name']}")
+            elif stk["per"] >= 30.0 and ret >= 30.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"估值泡沫化(PE={stk['per']:.1f})分批兑现一半", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"泡沫兑现{p['name']}")
+
+        elif sid == "danbin_time_rose":
+            # 长期主义：无视10%-15%个股日常波动（靠账户级-12%/-15%回撤熔断保护），个股仅在估值极度泡沫化兑现
+            if stk["per"] >= 65.0 and ret >= 25.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"动态PE({stk['per']:.1f})突破65极度泡沫化分批兑现", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"泡沫兑现{p['name']}")
+
+        elif sid == "duan_yongping_benfen":
+            # 取消机械7%止损：单票浮亏-15%触发归零重审；估值严重泡沫化分批兑现
+            if ret <= -15.0:
+                if sell_position(s, i, 1.0, "浮亏达-15%触发空仓视角归零重审清仓", False, now_str, data, universe):
+                    actions.append(f"归零重审清仓{p['name']}")
+            elif stk["per"] >= 38.0 and ret >= 30.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"估值泡沫化(PE={stk['per']:.1f})兑现一半", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"泡沫兑现{p['name']}")
+
         elif sid == "space_bunny_anti_crowding":
             if ret <= -15.0:
                 if sell_position(s, i, 1.0, "触发-15%硬止损", False, now_str, data, universe):
                     actions.append(f"止损{p['name']}")
-            elif ret >= 30.0 and p["weight"] > 0.10:
+            elif stk["turnover"] >= 6.5:
+                if sell_position(s, i, 1.0, f"拥挤度极高(换手{stk['turnover']:.2f}%)清仓", False, now_str, data, universe):
+                    actions.append(f"高拥挤清仓{p['name']}")
+            elif (ret >= 60.0 or stk["turnover"] >= 4.0) and tp_stage < 2 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"三段止盈二段(浮盈{ret:.1f}%/换手{stk['turnover']:.2f}%)减仓", False, now_str, data, universe):
+                    p["tp_stage"] = 2
+                    actions.append(f"二段止盈{p['name']}")
+            elif ret >= 30.0 and tp_stage < 1 and sellable > 0.0001:
                 if sell_position(s, i, 0.33, "三段止盈第一段(+30%减1/3)", False, now_str, data, universe):
-                    actions.append(f"止盈{p['name']}")
-        elif sid == "deepseek_odds_hunter":
-            p["stop_price"] = max(p.get("stop_price", 0), round(stk["price"] - 2.0 * stk["atr14"], 2))
-            if stk["price"] < p["stop_price"]:
-                if sell_position(s, i, 1.0, f"触发2×ATR移动止损({p['stop_price']})", False, now_str, data, universe):
-                    actions.append(f"ATR止损{p['name']}")
-        else:
-            if ret <= hard_stop:
-                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
-                    actions.append(f"止损{p['name']}")
-            elif stk["price"] < stk["ma20"] and sid in ("doubao_volume_price_band", "gpt6_volume_price_timing", "grok_mainline_hunt"):
-                if sell_position(s, i, 1.0, "跌破MA20趋势线离场", False, now_str, data, universe):
-                    actions.append(f"破MA20清仓{p['name']}")
-            elif stk["price"] < stk["ma60"] and sid in ("right_trend_main", "kimi_right_hunt"):
-                if sell_position(s, i, 1.0, "跌破MA60中期趋势线清仓", False, now_str, data, universe):
-                    actions.append(f"破MA60清仓{p['name']}")
+                    p["tp_stage"] = 1
+                    actions.append(f"一段止盈{p['name']}")
 
-    # 2. 13 个策略各自独立筛选与排序（已彻底拆开，不再共用 else 分支）
-    held = {p["code"] for p in s["positions"]}
-    if len(s["positions"]) < 3 and s["cash_nav"] >= 0.20:
+    # 记录本轮被清仓/卖出的股票，禁止同日反手买回
+    post_codes = {p["code"] for p in s["positions"]}
+    newly_exited = pre_codes - post_codes
+    if newly_exited:
+        sold_today.update(newly_exited)
+    s["sold_today_date"] = today
+    s["sold_today_codes"] = sorted(sold_today)
+
+    # C. 13 个策略各自独立的加仓纪律（趋势/动量只加盈利仓，巴菲特/段永平仅在跌10%-15%安全边际加仓）
+    if not budget["block_open"]:
+        total_w = sum(float(p.get("weight", 0)) for p in s["positions"])
+        for p in s["positions"]:
+            if int(p.get("add_count", 0)) >= 1 or p.get("buy_date") == today or p.get("last_add_date") == today:
+                continue
+            stk = enriched.get(p["code"])
+            if not stk:
+                continue
+            cur = stk["price"]
+            ret = pnl_pct(p, cur)
+            add_w = 0.0
+            add_reason = ""
+
+            if sid in ("buffett_cash_compound", "duan_yongping_benfen"):
+                pe_ok = (0 < stk["per"] <= (15.0 if sid == "buffett_cash_compound" else 22.0))
+                if -15.0 <= ret <= -10.0 and pe_ok:
+                    add_w = 0.15
+                    add_reason = f"逆向安全边际加仓(较成本回撤{ret:.1f}%，PE={stk['per']:.1f})"
+            elif sid == "danbin_time_rose":
+                if ret >= 8.0 and cur > stk["ma60"]:
+                    add_w = 0.10
+                    add_reason = f"顺势确认加仓(浮盈{ret:+.1f}%站稳MA60)"
+            elif sid == "space_bunny_anti_crowding":
+                if ret >= 10.0 and stk["turnover"] <= 1.2:
+                    add_w = 0.05
+                    add_reason = f"低拥挤利润加仓(浮盈{ret:+.1f}%，换手{stk['turnover']:.2f}%)"
+            elif sid == "deepseek_odds_hunter":
+                if ret >= 3.0 and cur > stk["ma5"]:
+                    add_w = 0.10
+                    add_reason = f"浮盈加仓(浮盈{ret:+.1f}%，绝不摊亏)"
+            elif sid == "kimi_right_hunt":
+                if ret >= 8.0 and cur >= stk["ma10"]:
+                    add_w = 0.10
+                    add_reason = f"右侧盈利加仓(浮盈{ret:+.1f}%不破MA10)"
+            elif sid == "doubao_volume_price_band":
+                if ret >= 10.0 and cur >= stk["ma20"]:
+                    add_w = 0.10
+                    add_reason = f"波段盈利加仓(浮盈{ret:+.1f}%站稳MA20)"
+            else:
+                # 潮信红利 / Gemini / 元宝 / GPT-6 / Grok / Minimax：严格只加盈利仓（≥+5%且站稳MA20）
+                if ret >= 5.0 and cur >= stk["ma20"]:
+                    add_w = 0.10
+                    add_reason = f"趋势确认盈利加仓(浮盈{ret:+.1f}%站稳MA20)"
+
+            if add_w > 0:
+                if float(p["weight"]) + add_w <= budget["single_cap"] + 1e-6 and total_w + add_w <= budget["cap"] + 1e-6:
+                    if buy_position(s, stk, add_w, add_reason, today, now_str, data):
+                        total_w += add_w
+                        actions.append(f"加仓{p['name']}")
+                        break
+
+    # D. 13 个策略各自独立的新开仓规则（严格执行：同日最多新开1仓 + 当日卖出不买回 + 尾盘窗口 + 低频冷却 + 大盘仓位上限）
+    held = {p["code"] for p in s["positions"]} | sold_today
+    total_w = sum(float(p.get("weight", 0)) for p in s["positions"])
+    can_open_new = True
+    skip_reason = ""
+
+    if budget["block_open"]:
+        can_open_new = False
+        skip_reason = budget["note"] or "触发回撤熔断暂停开新仓"
+    elif len(s["positions"]) >= budget["max_positions"]:
+        can_open_new = False
+    elif s.get("last_open_date") == today:
+        can_open_new = False
+        skip_reason = "今日已新开1仓，按频率纪律不再开第2仓"
+    elif sid in TAIL_ONLY_STRATEGIES and not (TAIL_WINDOW_START <= now.time() < TAIL_WINDOW_END):
+        can_open_new = False
+        skip_reason = "按规则仅在14:30-14:57尾盘确认开新仓"
+    elif sid in LOW_FREQ_STRATEGIES and len(s["positions"]) >= 1 and _days_between(s.get("last_open_date"), today) < 3:
+        can_open_new = False
+        skip_reason = "低频价值冷却期内(间隔<3日)，不扎堆开新仓"
+
+    if can_open_new:
         cands = []
         reason = ""
         w = 0.20
@@ -590,16 +1123,19 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
             w = 0.20
 
         elif sid == "gemini_zero_twin":
-            # Gemini·主线铁律：大成交额中军（≥15亿）、MA5>MA10>MA20、当日涨幅0%-5.5%，按成交额降序
+            # Gemini·主线铁律：大成交额中军（≥15亿）、站稳MA5/MA20/MA60且MA5>MA10>MA20、涨幅0%-5.5%
             cands = [
                 x for x in pool
                 if x["code"] not in held
                 and x["amount_yi"] >= 15.0
+                and x["price"] > x["ma5"]
+                and x["price"] > x["ma20"]
+                and x["price"] > x["ma60"]
                 and x["ma5"] > x["ma10"] > x["ma20"]
                 and 0.0 <= x["chg_pct"] <= 5.5
             ]
             cands.sort(key=lambda x: -x["amount_yi"])
-            reason = "主线铁律：MA5>MA10>MA20多头排列且涨幅0-5.5%，成交额最大优先"
+            reason = "主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先"
             w = 0.20
 
         elif sid == "deepseek_odds_hunter":
@@ -617,33 +1153,35 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
             w = 0.20
 
         elif sid == "hunyuan_mainline_dragon":
-            # 元宝·主线擒龙：领涨龙头，涨幅3%-8.8%、接近或突破60日新高（≥high60×0.95）、换手率≥3%，按涨幅×量比降序
+            # 元宝·主线擒龙（仅14:30-14:57尾盘开仓）：领涨龙头，涨幅3%-8.8%、接近60日新高、换手率≥3%
             cands = [
                 x for x in pool
                 if x["code"] not in held
                 and 3.0 <= x["chg_pct"] <= 8.8
                 and x["price"] >= x["high60"] * 0.95
+                and x["price"] > x["ma60"]
                 and x["turnover"] >= 3.0
             ]
             cands.sort(key=lambda x: -(x["chg_pct"] * x["vol_ratio"]))
-            reason = "主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先"
+            reason = "主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高、换手活跃，涨幅×量比最强优先"
             w = 0.20
 
         elif sid == "kimi_right_hunt":
-            # Kimi·右侧猎杀：中盘成长突破，市值80-600亿、MA20>MA60、接近60日新高（≥high60×0.93），按ret20与量比降序
+            # Kimi·右侧猎杀：中盘成长突破，市值80-600亿、站稳MA60且MA20>MA60、接近60日新高
             cands = [
                 x for x in pool
                 if x["code"] not in held
                 and 80.0 <= x["mktcap_yi"] <= 600.0
+                and x["price"] > x["ma60"]
                 and x["ma20"] > x["ma60"]
                 and x["price"] >= x["high60"] * 0.93
             ]
             cands.sort(key=lambda x: -(x["ret20"] * x["vol_ratio"]))
-            reason = "右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先"
+            reason = "右侧猎杀：中盘成长站稳MA60且逼近60日高点，20日涨幅×量比优先"
             w = 0.20
 
         elif sid == "doubao_volume_price_band":
-            # 豆包·量价波段：多头趋势（MA20>MA60）缩量回踩MA20（偏离±3.5%内、量比0.45-1.10、当日-2.5%~+1.8%）
+            # 豆包·量价波段（仅14:30-14:57尾盘开仓）：多头趋势缩量回踩MA20（±3.5%内、量比0.45-1.10）
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -654,21 +1192,23 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
                 and -2.5 <= x["chg_pct"] <= 1.8
             ]
             cands.sort(key=lambda x: abs(x["price"] / x["ma20"] - 1.0))
-            reason = "量价波段：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
+            reason = "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
             w = 0.20
 
         elif sid == "gpt6_volume_price_timing":
-            # GPT-6·量价择时：放量启动（量比≥1.8）、刚站上MA20上方0%-4.5%、ret20≤12%，按量比降序
+            # GPT-6·量价择时：放量启动（量比≥1.8）、刚站上MA20上方0%-4.5%、站稳MA60、非近次新(bars≥60)
             cands = [
                 x for x in pool
                 if x["code"] not in held
+                and x.get("bars_count", 0) >= 60
                 and x["vol_ratio"] >= 1.8
                 and x["ma20"] > 0
+                and x["price"] > x["ma60"]
                 and 0.0 <= (x["price"] / x["ma20"] - 1.0) <= 0.045
                 and x["ret20"] <= 12.0
             ]
             cands.sort(key=lambda x: -x["vol_ratio"])
-            reason = "量价择时：放量启动且刚站上MA20(0~4.5%)，量比最大优先"
+            reason = "量价择时：站稳MA60且放量刚站上MA20(0~4.5%)，量比最大优先"
             w = 0.20
 
         elif sid == "grok_mainline_hunt":
@@ -685,17 +1225,18 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
             w = 0.20
 
         elif sid == "minimax_institution_hunter":
-            # Minimax·制度猎手：机构控盘慢牛，市值150-1200亿、PE10-35、换手1.0%-3.5%、MA20>MA60，按低波动与稳健涨幅排序
+            # Minimax·制度猎手：机构控盘慢牛，市值150-1200亿、PE10-35、换手1.0%-3.5%、收盘>MA20>MA60
             cands = [
                 x for x in pool
                 if x["code"] not in held
                 and 150.0 <= x["mktcap_yi"] <= 1200.0
                 and 10.0 <= x["per"] <= 35.0
                 and 1.0 <= x["turnover"] <= 3.5
+                and x["price"] > x["ma20"]
                 and x["ma20"] > x["ma60"]
             ]
             cands.sort(key=lambda x: (x["atr_pct"], -x["ret20"]))
-            reason = "制度猎手：机构控盘慢牛(MA20>MA60)，低波动与稳健涨幅优先"
+            reason = "制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
             w = 0.20
 
         elif sid == "buffett_cash_compound":
@@ -713,7 +1254,7 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
             w = 0.25
 
         elif sid == "danbin_time_rose":
-            # 但斌·时间的玫瑰：核心成长白马，市值≥400亿、PE16-55（避开纯低估值银行股）、站稳MA60，按市值×成交额降序
+            # 但斌·时间的玫瑰：核心成长白马，市值≥400亿、PE16-55、站稳MA60，按市值×成交额降序
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -753,16 +1294,23 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
             reason = "逆拥挤：极低换手冷门低估值，换手率最低优先"
             w = 0.15
 
-        if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
-            actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
+        if total_w + w <= budget["cap"] + 1e-6:
+            if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
+                actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
+        elif cands:
+            skip_reason = f"大盘{regime_info['regime_label']}档位总仓上限{int(budget['cap']*100)}%，本轮不新开仓"
 
     s["last_review_time"] = f"{today} {now_str}"
+    reg_tag = f"大盘:{regime_info['regime_label']}/上限{int(budget['cap']*100)}%"
     if actions:
-        s["last_review_result"] = f"全A股扫描({len(universe)}只)成交：" + "；".join(actions)
+        s["last_review_result"] = f"全A股扫描({len(universe)}只｜{reg_tag})成交：" + "；".join(actions)
         s["status"] = f"持仓 {len(s['positions'])} 只｜T+1实盘跟踪中"
     else:
-        s["last_review_result"] = f"全A股扫描({len(universe)}只)完成，本轮维持现有仓位，无新增成交。"
-        s["status"] = f"持仓 {len(s['positions'])} 只｜盯盘中" if s["positions"] else "空仓等待信号"
+        tail_msg = f"（{skip_reason}）" if skip_reason else ""
+        if notes:
+            tail_msg = f"（{'；'.join(notes)}）" + tail_msg
+        s["last_review_result"] = f"全A股扫描({len(universe)}只｜{reg_tag})完成，本轮维持现有仓位，无新增成交。{tail_msg}"
+        s["status"] = f"持仓 {len(s['positions'])} 只｜盯盘中" if s["positions"] else f"空仓等待信号{tail_msg}"
 
 
 def main():
@@ -816,14 +1364,16 @@ def main():
                     sell_position(s, i, 1.0, f"执行T+1挂单：{rsn}", False, now_str, data, universe)
 
     if can_trade:
+        regime_info = fetch_market_regime(universe)
         held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
         enriched = enrich_candidates(universe, held_codes)
     else:
+        regime_info = {"regime": "neutral", "regime_label": "休市/结算"}
         enriched = {}
 
     for s in data["strategies"]:
         if can_trade:
-            run_strategy_rules(s, enriched, universe, today, now_str, data)
+            run_strategy_rules(s, enriched, universe, today, now, data, regime_info)
         else:
             s["last_review_time"] = f"{today} {now_str}"
             s["last_review_result"] = f"{phase}：本轮不成交，仅按真实行情更新持仓净值。"
@@ -838,6 +1388,7 @@ def main():
         "enriched_count": len(enriched),
         "updated_at": f"{today} {now_str}",
         "mode": phase,
+        "regime": regime_info.get("regime_label", ""),
     }
 
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
