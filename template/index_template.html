@@ -113,6 +113,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
 
   <footer>
     <div id="refreshStatus">数据由云端全A股引擎定时同步</div>
+    <div id="auditStatus" style="margin-top:4px;color:var(--green)">🛡️ 独立交叉审计待命</div>
     <div style="margin-top:6px">严格遵守 A 股 T+1 制度与交易成本（佣金万2.5 + 印花税0.05% + 滑点0.05%）；纸面模拟，不构成投资建议。</div>
   </footer>
 </div>
@@ -156,9 +157,16 @@ function showDetail(){ listView.style.display="none"; detailView.style.display="
 function renderMeta(){
   const m = DATA.market_meta;
   if(m){
-    document.getElementById("modeBadge").textContent = `全A股 ${m.universe_size} 只已扫描｜${m.mode}`;
+    const regTxt = m.regime ? `｜大盘：${m.regime}` : "";
+    const verTxt = m.index_verify ? `｜${m.index_verify}` : "";
+    document.getElementById("modeBadge").textContent = `全A股 ${m.universe_size} 只已扫描${regTxt}｜${m.mode}`;
     document.getElementById("roundClock").textContent = `最近更新：${m.updated_at}`;
-    document.getElementById("refreshStatus").textContent = `全A股选股池：${m.universe_size} 只（已核验实时行情与80日K线）｜更新于 ${m.updated_at}`;
+    document.getElementById("refreshStatus").textContent = `全A股选股池：${m.universe_size} 只${verTxt}｜更新于 ${m.updated_at}`;
+  }
+  const a = DATA.audit_meta;
+  const auditEl = document.getElementById("auditStatus");
+  if(a && auditEl){
+    auditEl.textContent = `🛡️ ${a.summary}（核验于 ${a.checked_at}）`;
   }
   const feed = DATA.trade_feed || [];
   const feedEl = document.getElementById("tradeFeed");

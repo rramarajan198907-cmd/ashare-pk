@@ -1266,5 +1266,13 @@
     "mode": "15:00 收盘结算（仅按收盘价结算净值，不成交）",
     "regime": "休市/结算",
     "index_verify": "4/4源核验(腾讯/东方财富/新浪/同花顺)"
+  },
+  "audit_meta": {
+    "checked_at": "2026-12-08 16:14",
+    "status": "通过",
+    "price_cross_check": "跨源对价 8/8 只(最大差 0.00%)",
+    "auto_fixed_count": 0,
+    "warning_count": 0,
+    "summary": "独立交叉审计：通过｜跨源对价 8/8 只(最大差 0.00%)｜自动纠偏 0 项"
   }
 }
