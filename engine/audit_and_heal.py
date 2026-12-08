@@ -95,8 +95,8 @@ def audit_and_heal(data: dict, today: str, now_str: str, fetch_live: bool = True
     mutated = False
 
     strategies = data.get("strategies") or []
-    if len(strategies) != 13:
-        criticals.append(f"参赛策略数量异常：期望 13 个，实际 {len(strategies)} 个")
+    if len(strategies) != 14:
+        criticals.append(f"参赛策略数量异常：期望 14 个，实际 {len(strategies)} 个")
 
     # 1. 跨源独立复核持仓股现价（腾讯 vs 新浪）
     held_codes = sorted({p["code"] for s in strategies for p in s.get("positions", []) if p.get("code")})

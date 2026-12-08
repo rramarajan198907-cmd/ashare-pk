@@ -947,6 +947,20 @@ def compute_strategy_budget(s: dict, regime_info: dict) -> dict:
         cap = 0.65
         single_cap = 0.20
         max_positions = 3
+    elif sid == "yaoshen_mainline_rotation":
+        # 药神·主线大票右侧轮动：强市高仓位(90%)、震荡60%、弱市大幅降仓(25%)；成熟期4-6只大票真龙
+        cap = {"offensive": 0.90, "neutral": 0.60, "defensive": 0.25}[reg]
+        single_cap = 0.35
+        max_positions = 5
+        if dd >= 12.0:
+            cap = min(cap, 0.30)
+            block_open = True
+            force_half = True
+            note = f"回撤{dd:.1f}%触发12%逆境熔断(减半降档)"
+        elif dd >= 8.0:
+            cap = min(cap, 0.35)
+            block_open = True
+            note = f"回撤{dd:.1f}%触发8%逆境熔断(锁仓停手冷却)"
 
     return {
         "cap": cap,
@@ -1207,6 +1221,29 @@ def run_strategy_rules(
                     p["tp_stage"] = 1
                     actions.append(f"一段止盈{p['name']}")
 
+        elif sid == "yaoshen_mainline_rotation":
+            # 药神铁血风控：跌停必剁 / -20%无脑清仓 / -10%破MA20清仓 / 0-2天闪电纠错 / 高位偏离MA20分批止盈
+            ma20_dev = (cur / stk["ma20"] - 1.0) * 100.0 if stk["ma20"] > 0 else 0.0
+            if stk["chg_pct"] <= -(stk["limit_pct"] - 1.5):
+                if sell_position(s, i, 1.0, "跌停/极端破位无条件止损", False, now_str, data, universe):
+                    actions.append(f"跌停止损{p['name']}")
+            elif ret <= -20.0:
+                if sell_position(s, i, 1.0, "浮亏触及-20%硬红线无脑清仓", False, now_str, data, universe):
+                    actions.append(f"硬止损{p['name']}")
+            elif ret <= -10.0 and cur < stk["ma20"]:
+                if sell_position(s, i, 1.0, "浮亏达-10%且破MA20生命线清仓", False, now_str, data, universe):
+                    actions.append(f"破线止损{p['name']}")
+            elif 1 <= hold_days <= 3 and (ret <= -4.5 or cur < stk["ma10"]):
+                if sell_position(s, i, 1.0, f"0-2天闪电纠错(浮盈{ret:+.1f}%/破MA10一刀切清零)", False, now_str, data, universe):
+                    actions.append(f"闪电纠错{p['name']}")
+            elif (ma20_dev >= 30.0 or (ret >= 18.0 and cur < stk["ma5"])) and sellable > 0.0001:
+                if sell_position(s, i, 1.0, f"高位加速止盈撤退(偏离MA20 {ma20_dev:+.1f}%/破MA5)", False, now_str, data, universe):
+                    actions.append(f"高位止盈{p['name']}")
+            elif ma20_dev >= 20.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"高位加速偏离MA20达+{ma20_dev:.1f}%，分批兑现50%", False, now_str, data, universe):
+                    p["tp_stage"] = 1
+                    actions.append(f"分批止盈{p['name']}")
+
     # 记录本轮被清仓/卖出的股票，禁止同日反手买回
     post_codes = {p["code"] for p in s["positions"]}
     newly_exited = pre_codes - post_codes
@@ -1254,6 +1291,11 @@ def run_strategy_rules(
                 if ret >= 10.0 and cur >= stk["ma20"]:
                     add_w = 0.10
                     add_reason = f"波段盈利加仓(浮盈{ret:+.1f}%站稳MA20)"
+            elif sid == "yaoshen_mainline_rotation":
+                # 药神严禁补亏：仅在浮盈≥+5%、站稳MA5且偏离MA20≤+22%时顺势加仓
+                if ret >= 5.0 and cur >= stk["ma5"] and stk["ma20"] > 0 and cur <= stk["ma20"] * 1.22:
+                    add_w = 0.10
+                    add_reason = f"主线真龙盈利加仓(浮盈{ret:+.1f}%站稳MA5，严禁补亏)"
             else:
                 # 潮信红利 / Gemini / 元宝 / GPT-6 / Grok / Minimax：严格只加盈利仓（≥+5%且站稳MA20）
                 if ret >= 5.0 and cur >= stk["ma20"]:
@@ -1478,11 +1520,122 @@ def run_strategy_rules(
             reason = "逆拥挤：极低换手冷门低估值，换手率最低优先"
             w = 0.15
 
+        elif sid == "yaoshen_mainline_rotation":
+            # 药神·主线大票右侧轮动：三大实盘量化战法按盘面自动切换
+            in_morning_core = dtime(9, 30) <= now.time() <= dtime(11, 0)
+            is_extreme_panic = (
+                regime_info.get("regime") == "defensive"
+                and int(regime_info.get("limit_down_cnt", 0)) >= 35
+            )
+            # 战法1（主引擎·放量突破新高追击，早盘09:30-11:00核心出击）
+            breakout_cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["mktcap_yi"] >= 150.0
+                and x["amount_yi"] >= 8.0
+                and x["ma20"] > 0
+                and x["price"] > x["ma20"]
+                and x["price"] <= x["ma20"] * 1.25
+                and x["ma5"] > x["ma10"] > x["ma20"]
+                and x["vol_ratio"] >= 1.3
+                and x["price"] >= x["high60"] * 0.96
+                and x["chg_pct"] >= 3.0
+            ]
+            breakout_cands.sort(key=lambda x: -(x["amount_yi"] * x["vol_ratio"]))
+
+            # 战法2（高盈亏比低吸·主升浪首阴回踩MA5/MA10）
+            def _ys_pullback_dev(x):
+                d5 = abs(x["price"] / x["ma5"] - 1.0) if x["ma5"] > 0 else 1.0
+                d10 = abs(x["price"] / x["ma10"] - 1.0) if x["ma10"] > 0 else 1.0
+                return min(d5, d10)
+
+            pullback_cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["mktcap_yi"] >= 150.0
+                and x["amount_yi"] >= 6.0
+                and x["ma5"] > x["ma10"] > x["ma20"]
+                and x["price"] >= x["high60"] * 0.90
+                and -4.5 <= x["chg_pct"] <= -0.5
+                and x["vol_ratio"] <= 1.15
+                and _ys_pullback_dev(x) <= 0.025
+            ]
+            pullback_cands.sort(key=lambda x: (_ys_pullback_dev(x), -x["amount_yi"]))
+
+            # 战法3（极端冰点深V抄底，仅限系统性流动性恐慌跌停≥35家）
+            panic_cands = []
+            if is_extreme_panic:
+                panic_cands = [
+                    x for x in pool
+                    if x["code"] not in held
+                    and x["mktcap_yi"] >= 200.0
+                    and x["amount_yi"] >= 5.0
+                    and x["high60"] > 0 and x["ma20"] > 0
+                    and 0.70 <= (x["price"] / x["high60"]) <= 0.85
+                    and -0.20 <= (x["price"] / x["ma20"] - 1.0) <= -0.10
+                    and x["vol_ratio"] >= 2.0
+                ]
+                panic_cands.sort(key=lambda x: -x["vol_ratio"])
+
+            if is_extreme_panic and panic_cands:
+                cands = panic_cands
+                reason = "药神冰点深V抄底：流动性恐慌日优质大票放量承接"
+                w = 0.20
+            elif in_morning_core and breakout_cands:
+                cands = breakout_cands
+                reason = "药神主引擎(早盘突破)：大票真龙多头放量突破60日新高"
+                w = 0.20
+            elif pullback_cands:
+                cands = pullback_cands
+                reason = "药神首阴低吸：主升浪大票缩量回踩MA5/MA10精准买点"
+                w = 0.20
+            elif breakout_cands and not s["positions"]:
+                # 若尚为空仓且午盘出现极强真龙突破，允许先开首仓建底
+                cands = breakout_cands
+                reason = "药神真龙试仓：大票多头放量突破60日新高"
+                w = 0.20
+
         if total_w + w <= budget["cap"] + 1e-6:
             if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
                 actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
         elif cands:
             skip_reason = f"大盘{regime_info['regime_label']}档位总仓上限{int(budget['cap']*100)}%，本轮不新开仓"
+
+    # E. 药神专属：1:1 同单无缝换股“弃弱切真龙”（仓位已高或有滞涨弱票时，直接卖弱买强）
+    if sid == "yaoshen_mainline_rotation" and not budget["block_open"] and s["positions"]:
+        held_now = {p["code"] for p in s["positions"]} | sold_today
+        strong_dragons = [
+            x for x in pool
+            if x["code"] not in held_now
+            and x["mktcap_yi"] >= 150.0
+            and x["amount_yi"] >= 8.0
+            and x["ma20"] > 0
+            and x["price"] > x["ma20"]
+            and x["price"] <= x["ma20"] * 1.25
+            and x["ma5"] > x["ma10"] > x["ma20"]
+            and x["vol_ratio"] >= 1.3
+            and x["price"] >= x["high60"] * 0.96
+            and x["chg_pct"] >= 3.0
+        ]
+        strong_dragons.sort(key=lambda x: -(x["amount_yi"] * x["vol_ratio"]))
+        if strong_dragons:
+            for i in range(len(s["positions"]) - 1, -1, -1):
+                p = s["positions"][i]
+                stk_old = enriched.get(p["code"])
+                if not stk_old or float(p.get("sellable_weight", 0)) <= 0.0001:
+                    continue
+                hold_d = _days_between(p.get("buy_date"), today)
+                ret_old = pnl_pct(p, stk_old["price"])
+                is_weak = (stk_old["price"] < stk_old["ma5"] and ret_old < 5.0) or (hold_d >= 4 and ret_old < 2.0)
+                if is_weak:
+                    rot_w = round(min(float(p["weight"]), 0.25), 4)
+                    if sell_position(s, i, 1.0, f"1:1无缝换股弃弱(滞涨/破MA5)切入{strong_dragons[0]['name']}", True, now_str, data, universe):
+                        sold_today.add(p["code"])
+                        s["sold_today_codes"] = sorted(sold_today)
+                        actions.append(f"换股卖出{p['name']}")
+                        if buy_position(s, strong_dragons[0], rot_w, "1:1无缝换股买入更强主线真龙", today, now_str, data):
+                            actions.append(f"换股买入{strong_dragons[0]['name']}({strong_dragons[0]['code']})")
+                    break
 
     s["last_review_time"] = f"{today} {now_str}"
     reg_tag = f"大盘:{regime_info['regime_label']}/上限{int(budget['cap']*100)}%"
