@@ -38,6 +38,7 @@ PAGE_RETRIES = 3          # 单页失败重试 3 次
 PAGE_BACKOFF = (2, 4, 8)  # 指数退避间隔：2s -> 4s -> 8s
 KLINE_RETRIES = 2         # 单只 K 线失败重试 2 次
 KLINE_BACKOFF = (1, 2)
+KLINE_CONCURRENCY = 4     # K 线拉取线程数
 
 
 def http_get_json(url: str, timeout: int = 12):
@@ -245,32 +246,105 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
 
 
 def enrich_candidates(universe: dict, held_codes: set) -> dict:
-    """对所有当前持仓 + 全市场中符合各策略初筛条件的前120只候选股拉取80日K线"""
+    """6 个独立初筛桶 + 4 线程并发拉取 80 日 K 线（每桶 35-45 只，合计约 220-250 只）
+
+    桶1 主线成交额前45   —— 大中军/白马，给主线动量类策略用
+    桶2 强势动量前40     —— 当日涨幅 2%-8.8% 且成交额≥3亿
+    桶3 双创弹性前40     —— 300/688 开头、成交额≥2亿
+    桶4 中盘稳健前40     —— 市值80-500亿、成交额1.5-15亿、涨跌幅-2%~+4%
+    桶5 低估值蓝筹前45   —— PE 3-18、PB≤3.5、市值≥200亿
+    桶6 逆拥挤冷门前40   —— 换手≤1.2%、成交额0.8-8亿、PE 3-20、市值≥60亿
+    """
+    t0 = time.time()
+    allstk = [v for v in universe.values() if v["price"] > 0]
     base_clean = [
-        s for s in universe.values()
+        s for s in allstk
         if not s["is_st"] and s["amount_yi"] >= 3.0 and s["mktcap_yi"] >= 50.0 and s["price"] >= 3.0
     ]
-    # 合并多维度初选：成交额前50（主线核心）、低PE大市值前40（价值/红利/逆拥挤）、强势涨幅前30（右侧突破）
-    top_amount = sorted(base_clean, key=lambda x: x["amount_yi"], reverse=True)[:50]
-    low_pe = sorted([x for x in base_clean if 2.0 <= x["per"] <= 18.0 and x["mktcap_yi"] >= 200.0], key=lambda x: x["per"])[:40]
-    strong_mom = sorted([x for x in base_clean if 1.0 <= x["chg_pct"] <= 8.5 and x["amount_yi"] >= 5.0], key=lambda x: x["chg_pct"], reverse=True)[:30]
 
+    # 桶1：主线成交额前45
+    b1 = sorted(base_clean, key=lambda x: -x["amount_yi"])[:45]
+
+    # 桶2：强势动量前40（涨幅2%-8.8%，成交额≥3亿）
+    b2 = sorted(
+        [s for s in allstk if not s["is_st"] and 2.0 <= s["chg_pct"] <= 8.8 and s["amount_yi"] >= 3.0],
+        key=lambda x: -x["chg_pct"],
+    )[:40]
+
+    # 桶3：双创弹性前40（300/688，成交额≥2亿）
+    b3 = sorted(
+        [s for s in allstk if not s["is_st"] and s["code"].startswith(("300", "688")) and s["amount_yi"] >= 2.0],
+        key=lambda x: -x["amount_yi"],
+    )[:40]
+
+    # 桶4：中盘稳健前40（市值80-500亿、成交额1.5-15亿、涨跌幅-2%~+4%）
+    b4 = sorted(
+        [
+            s for s in allstk
+            if not s["is_st"]
+            and 80.0 <= s["mktcap_yi"] <= 500.0
+            and 1.5 <= s["amount_yi"] <= 15.0
+            and -2.0 <= s["chg_pct"] <= 4.0
+        ],
+        key=lambda x: -x["amount_yi"],
+    )[:40]
+
+    # 桶5：低估值蓝筹前45（PE 3-18、PB≤3.5、市值≥200亿）
+    b5 = sorted(
+        [
+            s for s in allstk
+            if not s["is_st"]
+            and 3.0 <= s["per"] <= 18.0
+            and 0 < s["pb"] <= 3.5
+            and s["mktcap_yi"] >= 200.0
+        ],
+        key=lambda x: (x["per"], -x["mktcap_yi"]),
+    )[:45]
+
+    # 桶6：逆拥挤冷门前40（换手≤1.2%、成交额0.8-8亿、PE 3-20、市值≥60亿）
+    b6 = sorted(
+        [
+            s for s in allstk
+            if not s["is_st"]
+            and s["turnover"] <= 1.2
+            and 0.8 <= s["amount_yi"] <= 8.0
+            and 3.0 <= s["per"] <= 20.0
+            and s["mktcap_yi"] >= 60.0
+        ],
+        key=lambda x: x["turnover"],
+    )[:40]
+
+    buckets = [b1, b2, b3, b4, b5, b6]
     target_codes = set(held_codes)
-    for grp in (top_amount, low_pe, strong_mom):
+    for grp in buckets:
         for s in grp:
             target_codes.add(s["code"])
+    codes = sorted(c for c in target_codes if c in universe)
+    print(
+        "[INFO] 候选池 6 桶：主线成交额{0}｜强势动量{1}｜双创弹性{2}｜中盘稳健{3}｜低估值蓝筹{4}｜逆拥挤冷门{5}"
+        "，去重合并 {6} 只".format(
+            len(b1), len(b2), len(b3), len(b4), len(b5), len(b6), len(codes)
+        )
+    )
 
-    enriched = {}
-    for code in sorted(target_codes):
+    def _work(code):
         stk = universe.get(code)
         if not stk:
-            continue
+            return None
         ind = fetch_kline_indicators(stk["symbol"])
-        if ind:
-            merged = {**stk, **ind}
-            enriched[code] = merged
-        time.sleep(0.06)
-    print(f"[INFO] 已完成 {len(enriched)} 只核心标的的80日K线均线与ATR计算")
+        time.sleep(0.02)  # 轻微限速，避免 4 线程打满被新浪限流
+        if not ind:
+            return None
+        return code, {**stk, **ind}
+
+    enriched = {}
+    with ThreadPoolExecutor(max_workers=KLINE_CONCURRENCY) as pool:
+        for res in pool.map(_work, codes):
+            if res:
+                enriched[res[0]] = res[1]
+
+    elapsed = time.time() - t0
+    print(f"[INFO] 已完成 {len(enriched)} 只核心标的的80日K线均线与ATR计算（候选 {len(codes)} 只，{KLINE_CONCURRENCY} 线程并发，耗时 {elapsed:.1f}s）")
     return enriched
 
 
@@ -443,44 +517,191 @@ def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_
                 if sell_position(s, i, 1.0, "跌破MA60中期趋势线清仓", False, now_str, data, universe):
                     actions.append(f"破MA60清仓{p['name']}")
 
-    # 2. 从全A股5000+中筛选符合本策略规则的新开仓机会
+    # 2. 13 个策略各自独立筛选与排序（已彻底拆开，不再共用 else 分支）
     held = {p["code"] for p in s["positions"]}
     if len(s["positions"]) < 3 and s["cash_nav"] >= 0.20:
         cands = []
-        if sid in ("right_trend_main", "minimax_institution_hunter"):
-            cands = [x for x in pool if x["code"] not in held and 3.0 <= x["per"] <= 16.0 and x["mktcap_yi"] >= 300 and x["price"] > x["ma20"]]
-            cands.sort(key=lambda x: (x["per"], -x["amount_yi"]))
-            reason = "全A股低估高现金流右侧站稳MA20"
-            w = 0.20
-        elif sid in ("buffett_cash_compound", "duan_yongping_benfen"):
-            cands = [x for x in pool if x["code"] not in held and 4.0 <= x["per"] <= 15.0 and x["mktcap_yi"] >= 500 and x["pb"] <= 3.5]
-            cands.sort(key=lambda x: (x["per"], -x["mktcap_yi"]))
-            reason = "全A股大市值低估值击球区配置"
-            w = 0.25
-        elif sid == "danbin_time_rose":
-            cands = [x for x in pool if x["code"] not in held and x["mktcap_yi"] >= 400 and x["amount_yi"] >= 15.0 and x["price"] > x["ma20"]]
-            cands.sort(key=lambda x: -x["amount_yi"])
-            reason = "全A股时代龙头流动性核心配置"
-            w = 0.25
-        elif sid == "space_bunny_anti_crowding":
-            cands = [x for x in pool if x["code"] not in held and 3.0 <= x["per"] <= 14.0 and x["turnover"] <= 1.5 and x["mktcap_yi"] >= 200]
-            cands.sort(key=lambda x: (x["turnover"], x["per"]))
-            reason = "全A股低换手低拥挤低估值三闸门通过"
-            w = 0.15
-        elif sid == "deepseek_odds_hunter":
-            cands = [x for x in pool if x["code"] not in held and x["amount_yi"] >= 5.0 and x["mktcap_yi"] >= 100 and x["price"] >= x["ma5"] and x["ret20"] <= 10.0]
-            cands.sort(key=lambda x: (-x["vol_ratio"], x["atr_pct"]))
-            reason = "全A股赔率结构与ATR风险预算建仓"
-            w = 0.20
-        else:
-            # 主线动量/右侧突破类 (Gemini / 元宝 / Kimi / 豆包 / GPT-6 / Grok)
+        reason = ""
+        w = 0.20
+
+        if sid == "right_trend_main":
+            # 潮信红利·右侧趋势：PE4-16、市值≥200亿、站稳MA20与MA60、低波动
             cands = [
                 x for x in pool
-                if x["code"] not in held and x["amount_yi"] >= 8.0 and x["price"] > x["ma20"] and x["ma20"] >= x["ma60"] and x["vol_ratio"] >= 1.2
+                if x["code"] not in held
+                and 4.0 <= x["per"] <= 16.0
+                and x["mktcap_yi"] >= 200.0
+                and x["price"] > x["ma20"] and x["price"] > x["ma60"]
             ]
-            cands.sort(key=lambda x: (-x["amount_yi"] * x["vol_ratio"]))
-            reason = "全A股主线放量多头排列右侧突破"
+            cands.sort(key=lambda x: (x["atr_pct"], x["per"]))
+            reason = "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先"
             w = 0.20
+
+        elif sid == "gemini_zero_twin":
+            # Gemini·主线铁律：大成交额中军、均线多头排列、涨幅克制
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["amount_yi"] >= 15.0
+                and x["ma5"] > x["ma10"] > x["ma20"]
+                and 0.0 <= x["chg_pct"] <= 5.0
+            ]
+            cands.sort(key=lambda x: -x["amount_yi"])
+            reason = "主线铁律：MA5>MA10>MA20多头排列且涨幅克制，成交额最大优先"
+            w = 0.20
+
+        elif sid == "deepseek_odds_hunter":
+            # DeepSeek·赔率猎手：低位高赔率，回撤≥8%但站回MA5，量比≥1.1
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["ret20"] <= 6.0
+                and x["price"] <= x["high60"] * 0.92
+                and x["price"] >= x["ma5"]
+                and x["vol_ratio"] >= 1.1
+            ]
+            cands.sort(key=lambda x: (-(x["high60"] / x["price"]), x["atr_pct"]))
+            reason = "赔率猎手：距60日高点回撤≥8%且站回MA5，向上空间大、ATR低优先"
+            w = 0.20
+
+        elif sid == "hunyuan_mainline_dragon":
+            # 元宝·主线擒龙：领涨龙头，逼近/突破60日新高，换手活跃
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and 3.0 <= x["chg_pct"] <= 8.8
+                and x["price"] >= x["high60"] * 0.95
+                and x["turnover"] >= 3.0
+            ]
+            cands.sort(key=lambda x: -(x["chg_pct"] * x["vol_ratio"]))
+            reason = "主线擒龙：领涨且贴近60日新高、换手活跃，涨幅×量比最强优先"
+            w = 0.20
+
+        elif sid == "kimi_right_hunt":
+            # Kimi·右侧猎杀：中盘成长右侧突破
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and 80.0 <= x["mktcap_yi"] <= 600.0
+                and x["ma20"] > x["ma60"]
+                and x["price"] >= x["high60"] * 0.93
+            ]
+            cands.sort(key=lambda x: -(x["ret20"] * x["vol_ratio"]))
+            reason = "右侧猎杀：中盘成长MA20>MA60且逼近60日高点，20日涨幅×量比优先"
+            w = 0.20
+
+        elif sid == "doubao_volume_price_band":
+            # 豆包·量价波段：多头趋势中的缩量回踩低吸
+            def _band_dev(x):
+                return min(abs(x["price"] / x["ma10"] - 1.0), abs(x["price"] / x["ma20"] - 1.0))
+
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["ma20"] > x["ma60"]
+                and _band_dev(x) <= 0.03
+                and 0.5 <= x["vol_ratio"] <= 1.05
+                and -2.5 <= x["chg_pct"] <= 1.5
+            ]
+            cands.sort(key=_band_dev)
+            reason = "量价波段：多头趋势中缩量回踩MA10/MA20±3%以内，贴合度最高优先"
+            w = 0.20
+
+        elif sid == "gpt6_volume_price_timing":
+            # GPT-6·量价择时：底部放量启动、刚站上MA20
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["vol_ratio"] >= 1.8
+                and 0.0 <= (x["price"] / x["ma20"] - 1.0) <= 0.04
+                and x["ret20"] <= 12.0
+            ]
+            cands.sort(key=lambda x: -x["vol_ratio"])
+            reason = "量价择时：放量启动且刚站上MA20(0~4%)，量比最大优先"
+            w = 0.20
+
+        elif sid == "grok_mainline_hunt":
+            # Grok·主线猎杀：专攻双创高弹性标的
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["code"].startswith(("300", "688"))
+                and x["amount_yi"] >= 3.0
+                and x["price"] > x["ma20"]
+                and x["turnover"] >= 2.0
+            ]
+            cands.sort(key=lambda x: -(x["turnover"] * x["chg_pct"]))
+            reason = "主线猎杀：双创高弹性站稳MA20且换手活跃，换手×涨幅最强优先"
+            w = 0.20
+
+        elif sid == "minimax_institution_hunter":
+            # Minimax·制度猎手：机构控盘慢牛
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and 150.0 <= x["mktcap_yi"] <= 1200.0
+                and 10.0 <= x["per"] <= 35.0
+                and 1.0 <= x["turnover"] <= 3.5
+                and x["price"] > x["ma20"] and x["ma20"] > x["ma60"]
+            ]
+            cands.sort(key=lambda x: (-x["ret20"], x["atr_pct"]))
+            reason = "制度猎手：机构控盘慢牛，20日稳健涨幅居前且ATR低优先"
+            w = 0.20
+
+        elif sid == "buffett_cash_compound":
+            # 巴菲特·现金复利：超大盘低估值护城河
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["mktcap_yi"] >= 800.0
+                and 4.0 <= x["per"] <= 14.0
+                and 0 < x["pb"] <= 2.2
+                and x["turnover"] <= 1.5
+            ]
+            cands.sort(key=lambda x: x["pb"] * x["per"])
+            reason = "现金复利：超大盘低估值护城河，PB×PE最低优先"
+            w = 0.25
+
+        elif sid == "danbin_time_rose":
+            # 但斌·时间的玫瑰：核心成长白马龙头
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["mktcap_yi"] >= 400.0
+                and 16.0 <= x["per"] <= 50.0
+                and x["price"] > x["ma60"]
+            ]
+            cands.sort(key=lambda x: -(x["mktcap_yi"] * x["amount_yi"]))
+            reason = "时间的玫瑰：成长白马龙头站稳MA60，市值×成交额最大优先"
+            w = 0.25
+
+        elif sid == "duan_yongping_benfen":
+            # 段永平·本分守正：好生意逆向击球区
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["mktcap_yi"] >= 300.0
+                and 8.0 <= x["per"] <= 22.0
+                and 1.2 <= x["pb"] <= 4.0
+                and x["ret20"] <= 2.0
+            ]
+            cands.sort(key=lambda x: (x["ret20"], x["turnover"]))
+            reason = "本分守正：好生意逆向击球，20日偏弱回调且低换手优先"
+            w = 0.25
+
+        elif sid == "space_bunny_anti_crowding":
+            # Space Bunny·逆拥挤：全市场极低拥挤冷门价值
+            cands = [
+                x for x in pool
+                if x["code"] not in held
+                and x["turnover"] <= 0.8
+                and 0.8 <= x["amount_yi"] <= 8.0
+                and 4.0 <= x["per"] <= 15.0
+                and 0 < x["pb"] <= 1.8
+            ]
+            cands.sort(key=lambda x: x["turnover"])
+            reason = "逆拥挤：极低换手冷门低估值，换手率最低优先"
+            w = 0.15
 
         if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
             actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
