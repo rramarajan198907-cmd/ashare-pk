@@ -12,6 +12,7 @@ import os
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -29,6 +30,15 @@ HEADERS = {
 BUY_FEE_RATE = 0.00075   # 佣金0.025% + 滑点0.05%
 SELL_FEE_RATE = 0.00125  # 佣金0.025% + 印花税0.05% + 滑点0.05%
 
+# ---- 行情抓取容错参数（仅影响抓取层，不触碰选股规则/持仓/净值逻辑）----
+MAX_PAGE = 100            # 全A股约 5400 只、每页 100 只，留足余量
+PAGE_CONCURRENCY = 4      # 4 线程小并发提速，控制请求频率避免被新浪限流
+FETCH_TIMEOUT = 20        # 单页请求超时 20 秒
+PAGE_RETRIES = 3          # 单页失败重试 3 次
+PAGE_BACKOFF = (2, 4, 8)  # 指数退避间隔：2s -> 4s -> 8s
+KLINE_RETRIES = 2         # 单只 K 线失败重试 2 次
+KLINE_BACKOFF = (1, 2)
+
 
 def http_get_json(url: str, timeout: int = 12):
     req = urllib.request.Request(url, headers=HEADERS)
@@ -37,62 +47,135 @@ def http_get_json(url: str, timeout: int = 12):
     return json.loads(raw)
 
 
-def fetch_all_a_shares() -> dict:
-    """分页拉取沪深京全A股实时快照（覆盖全市场 5000+ 只股票）"""
-    universe = {}
-    for page in range(1, 65):
-        url = (
-            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-            f"Market_Center.getHQNodeData?page={page}&num=100&sort=amount&asc=0&node=hs_a&symbol=&_s_r_a=page"
-        )
+def _page_url(page: int) -> str:
+    return (
+        "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+        f"Market_Center.getHQNodeData?page={page}&num=100&sort=amount&asc=0&node=hs_a&symbol=&_s_r_a=page"
+    )
+
+
+def _fetch_page(page: int):
+    """拉取单页，内部含 3 次指数退避重试。成功返回 (page, rows)，彻底失败返回 (page, None)。"""
+    last_err = None
+    for attempt in range(PAGE_RETRIES + 1):
         try:
-            rows = http_get_json(url, timeout=15)
+            rows = http_get_json(_page_url(page), timeout=FETCH_TIMEOUT)
+            if isinstance(rows, list):
+                return page, rows
+            last_err = f"返回类型异常({type(rows).__name__})"
         except Exception as e:
-            print(f"[WARN] 第 {page} 页拉取失败: {e}")
-            break
-        if not isinstance(rows, list) or not rows:
-            break
-        for r in rows:
-            code = str(r.get("code", "")).strip()
-            symbol = str(r.get("symbol", "")).strip().lower()
-            name = str(r.get("name", "")).strip()
-            if len(code) != 6 or not code.isdigit():
-                continue
-            price = float(r.get("trade") or 0)
-            prev_close = float(r.get("settlement") or price)
-            amount = float(r.get("amount") or 0)  # 元
-            volume = float(r.get("volume") or 0)
-            if price <= 0:
-                continue
-            chg_pct = float(r.get("changepercent") or 0)
-            turnover = float(r.get("turnoverratio") or 0)
-            per = float(r.get("per") or 0)
-            pb = float(r.get("pb") or 0)
-            mktcap = float(r.get("mktcap") or 0) / 10000.0  # 亿元 (新浪返回万元)
-            nmc = float(r.get("nmc") or 0) / 10000.0        # 流通市值 亿元
-            is_st = ("ST" in name.upper()) or ("退" in name)
-            limit_pct = 20.0 if (code.startswith("30") or code.startswith("688")) else (30.0 if code.startswith(("8", "4", "9")) else 10.0)
-            universe[code] = {
-                "code": code,
-                "symbol": symbol or (("sh" if code.startswith(("6", "5")) else "sz") + code),
-                "name": name,
-                "price": round(price, 2),
-                "prev_close": round(prev_close, 2),
-                "chg_pct": round(chg_pct, 2),
-                "amount_yi": round(amount / 1e8, 2),
-                "volume": volume,
-                "turnover": round(turnover, 2),
-                "per": round(per, 2),
-                "pb": round(pb, 2),
-                "mktcap_yi": round(mktcap, 2),
-                "nmc_yi": round(nmc, 2),
-                "is_st": is_st,
-                "limit_pct": limit_pct,
-            }
-        if len(rows) < 100:
-            break
-        time.sleep(0.12)
-    print(f"[INFO] 成功拉取全A股真实快照：{len(universe)} 只")
+            last_err = e
+        if attempt < PAGE_RETRIES:
+            wait = PAGE_BACKOFF[min(attempt, len(PAGE_BACKOFF) - 1)]
+            print(f"[WARN] 第 {page} 页第 {attempt + 1} 次失败: {last_err}，{wait}s 后重试")
+            time.sleep(wait)
+    print(f"[WARN] 第 {page} 页重试 {PAGE_RETRIES} 次后仍失败: {last_err}，标记待补拉")
+    return page, None
+
+
+def _merge_rows(universe: dict, rows: list) -> None:
+    """把单页原始记录并入 universe（去重按 6 位代码）"""
+    for r in rows:
+        code = str(r.get("code", "")).strip()
+        symbol = str(r.get("symbol", "")).strip().lower()
+        name = str(r.get("name", "")).strip()
+        if len(code) != 6 or not code.isdigit():
+            continue
+        price = float(r.get("trade") or 0)
+        prev_close = float(r.get("settlement") or price)
+        amount = float(r.get("amount") or 0)  # 元
+        volume = float(r.get("volume") or 0)
+        if price <= 0:
+            continue
+        chg_pct = float(r.get("changepercent") or 0)
+        turnover = float(r.get("turnoverratio") or 0)
+        per = float(r.get("per") or 0)
+        pb = float(r.get("pb") or 0)
+        mktcap = float(r.get("mktcap") or 0) / 10000.0  # 亿元 (新浪返回万元)
+        nmc = float(r.get("nmc") or 0) / 10000.0        # 流通市值 亿元
+        is_st = ("ST" in name.upper()) or ("退" in name)
+        limit_pct = 20.0 if (code.startswith("30") or code.startswith("688")) else (30.0 if code.startswith(("8", "4", "9")) else 10.0)
+        universe[code] = {
+            "code": code,
+            "symbol": symbol or (("sh" if code.startswith(("6", "5")) else "sz") + code),
+            "name": name,
+            "price": round(price, 2),
+            "prev_close": round(prev_close, 2),
+            "chg_pct": round(chg_pct, 2),
+            "amount_yi": round(amount / 1e8, 2),
+            "volume": volume,
+            "turnover": round(turnover, 2),
+            "per": round(per, 2),
+            "pb": round(pb, 2),
+            "mktcap_yi": round(mktcap, 2),
+            "nmc_yi": round(nmc, 2),
+            "is_st": is_st,
+            "limit_pct": limit_pct,
+        }
+
+
+def fetch_all_a_shares() -> dict:
+    """分页拉取沪深京全A股实时快照（覆盖全市场 5000+ 只股票）
+
+    容错策略：
+    1. 单页 20s 超时 + 3 次指数退避重试（2s -> 4s -> 8s）；
+    2. 某页彻底失败只记录页码并继续拉下一页，绝不 break 截断；
+    3. 只有接口正常返回空列表、或该页不足 100 条，才判定到达末页；
+    4. 第一轮结束后对所有失败页集中补拉一轮；
+    5. 4 线程小并发 + 每批 0.1s 间隔，兼顾速度与限流风险。
+    """
+    t0 = time.time()
+    universe = {}
+    failed_pages = []
+    end_page = None
+    page = 1
+
+    with ThreadPoolExecutor(max_workers=PAGE_CONCURRENCY) as pool:
+        while page <= MAX_PAGE:
+            batch = list(range(page, min(page + PAGE_CONCURRENCY, MAX_PAGE) + 1))
+            futs = {pool.submit(_fetch_page, p): p for p in batch}
+            results = {}
+            for fut in as_completed(futs):
+                p, rows = fut.result()
+                results[p] = rows
+            stop = False
+            for p in batch:
+                rows = results.get(p)
+                if rows is None:
+                    failed_pages.append(p)
+                    continue
+                if not rows:
+                    end_page = p
+                    stop = True
+                    break
+                _merge_rows(universe, rows)
+                if len(rows) < 100:
+                    end_page = p
+                    stop = True
+                    break
+            if stop:
+                break
+            page += PAGE_CONCURRENCY
+            time.sleep(0.1)
+
+    # 失败页集中补拉一轮（仍带 3 次重试）
+    recovered = 0
+    if failed_pages:
+        print(f"[INFO] 第一轮失败页码 {failed_pages}，开始集中补拉…")
+        for p in failed_pages:
+            _, rows = _fetch_page(p)
+            if rows:
+                _merge_rows(universe, rows)
+                recovered += 1
+            elif rows is None:
+                print(f"[WARN] 补拉后第 {p} 页仍然失败，本轮放弃该页（约 100 只）")
+        time.sleep(1)
+
+    elapsed = time.time() - t0
+    print(
+        f"[INFO] 成功拉取全A股真实快照：{len(universe)} 只"
+        f"（末页第 {end_page if end_page else '?'} 页，首轮失败 {len(failed_pages)} 页，补拉成功 {recovered} 页，耗时 {elapsed:.1f}s）"
+    )
     return universe
 
 
@@ -102,10 +185,18 @@ def fetch_kline_indicators(symbol: str) -> dict | None:
         "https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
         f"CN_MarketData.getKLineData?symbol={symbol}&scale=240&ma=no&datalen=80"
     )
-    try:
-        bars = http_get_json(url, timeout=12)
-    except Exception:
-        return None
+    bars = None
+    for attempt in range(KLINE_RETRIES + 1):
+        try:
+            bars = http_get_json(url, timeout=15)
+            break
+        except Exception as e:
+            if attempt < KLINE_RETRIES:
+                wait = KLINE_BACKOFF[min(attempt, len(KLINE_BACKOFF) - 1)]
+                time.sleep(wait)
+            else:
+                print(f"[WARN] {symbol} K线拉取失败(已重试{KLINE_RETRIES}次): {e}")
+                return None
     if not isinstance(bars, list) or len(bars) < 25:
         return None
     closes = [float(b["close"]) for b in bars if float(b.get("close", 0)) > 0]
