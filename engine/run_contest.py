@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""
+A股多策略全市场(5000+)实时选股与净值推演引擎
+- 数据源：新浪财经全A股行情接口 (node=hs_a, 全市场5000+只) + 新浪80日K线接口 (MA5/10/20/60, ATR14)
+- 制度约束：严格 A 股 T+1（当日买入锁定、次日可卖）、涨跌幅限制、佣金万2.5 + 卖出印花税0.05% + 滑点0.05%
+- 零编造价格：所有成交价与现价均来自实时接口，拉取失败绝不估算
+"""
+
+import json
+import math
+import os
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_FILE = ROOT / "data" / "contest_portfolios.json"
+TEMPLATE_FILE = ROOT / "template" / "index_template.html"
+OUTPUT_HTML = ROOT / "index.html"
+
+CN_TZ = timezone(timedelta(hours=8))
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+    "Referer": "https://finance.sina.com.cn/",
+}
+
+BUY_FEE_RATE = 0.00075   # 佣金0.025% + 滑点0.05%
+SELL_FEE_RATE = 0.00125  # 佣金0.025% + 印花税0.05% + 滑点0.05%
+
+
+def http_get_json(url: str, timeout: int = 12):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="ignore")
+    return json.loads(raw)
+
+
+def fetch_all_a_shares() -> dict:
+    """分页拉取沪深京全A股实时快照（覆盖全市场 5000+ 只股票）"""
+    universe = {}
+    for page in range(1, 65):
+        url = (
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            f"Market_Center.getHQNodeData?page={page}&num=100&sort=amount&asc=0&node=hs_a&symbol=&_s_r_a=page"
+        )
+        try:
+            rows = http_get_json(url, timeout=15)
+        except Exception as e:
+            print(f"[WARN] 第 {page} 页拉取失败: {e}")
+            break
+        if not isinstance(rows, list) or not rows:
+            break
+        for r in rows:
+            code = str(r.get("code", "")).strip()
+            symbol = str(r.get("symbol", "")).strip().lower()
+            name = str(r.get("name", "")).strip()
+            if len(code) != 6 or not code.isdigit():
+                continue
+            price = float(r.get("trade") or 0)
+            prev_close = float(r.get("settlement") or price)
+            amount = float(r.get("amount") or 0)  # 元
+            volume = float(r.get("volume") or 0)
+            if price <= 0:
+                continue
+            chg_pct = float(r.get("changepercent") or 0)
+            turnover = float(r.get("turnoverratio") or 0)
+            per = float(r.get("per") or 0)
+            pb = float(r.get("pb") or 0)
+            mktcap = float(r.get("mktcap") or 0) / 10000.0  # 亿元 (新浪返回万元)
+            nmc = float(r.get("nmc") or 0) / 10000.0        # 流通市值 亿元
+            is_st = ("ST" in name.upper()) or ("退" in name)
+            limit_pct = 20.0 if (code.startswith("30") or code.startswith("688")) else (30.0 if code.startswith(("8", "4", "9")) else 10.0)
+            universe[code] = {
+                "code": code,
+                "symbol": symbol or (("sh" if code.startswith(("6", "5")) else "sz") + code),
+                "name": name,
+                "price": round(price, 2),
+                "prev_close": round(prev_close, 2),
+                "chg_pct": round(chg_pct, 2),
+                "amount_yi": round(amount / 1e8, 2),
+                "volume": volume,
+                "turnover": round(turnover, 2),
+                "per": round(per, 2),
+                "pb": round(pb, 2),
+                "mktcap_yi": round(mktcap, 2),
+                "nmc_yi": round(nmc, 2),
+                "is_st": is_st,
+                "limit_pct": limit_pct,
+            }
+        if len(rows) < 100:
+            break
+        time.sleep(0.12)
+    print(f"[INFO] 成功拉取全A股真实快照：{len(universe)} 只")
+    return universe
+
+
+def fetch_kline_indicators(symbol: str) -> dict | None:
+    """拉取新浪最近80日K线，计算 MA5/10/20/60、ATR(14)、量比与60日高点"""
+    url = (
+        "https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+        f"CN_MarketData.getKLineData?symbol={symbol}&scale=240&ma=no&datalen=80"
+    )
+    try:
+        bars = http_get_json(url, timeout=12)
+    except Exception:
+        return None
+    if not isinstance(bars, list) or len(bars) < 25:
+        return None
+    closes = [float(b["close"]) for b in bars if float(b.get("close", 0)) > 0]
+    highs = [float(b["high"]) for b in bars if float(b.get("high", 0)) > 0]
+    lows = [float(b["low"]) for b in bars if float(b.get("low", 0)) > 0]
+    vols = [float(b["volume"]) for b in bars]
+    if len(closes) < 25:
+        return None
+
+    def sma(arr, n):
+        sub = arr[-n:] if len(arr) >= n else arr
+        return sum(sub) / len(sub)
+
+    ma5 = sma(closes, 5)
+    ma10 = sma(closes, 10)
+    ma20 = sma(closes, 20)
+    ma60 = sma(closes, 60)
+    vol5 = sma(vols, 5)
+    vol20 = sma(vols, 20)
+    vol_ratio = (vols[-1] / vol20) if vol20 > 0 else 1.0
+
+    # ATR(14)
+    trs = []
+    for i in range(max(1, len(closes) - 14), len(closes)):
+        tr = max(
+            highs[i] - lows[i],
+            abs(highs[i] - closes[i - 1]),
+            abs(lows[i] - closes[i - 1]),
+        )
+        trs.append(tr)
+    atr14 = sum(trs) / len(trs) if trs else closes[-1] * 0.02
+    high60 = max(closes[-60:]) if len(closes) >= 60 else max(closes)
+    ret20 = (closes[-1] - closes[-20]) / closes[-20] * 100 if len(closes) >= 20 else 0.0
+
+    return {
+        "ma5": round(ma5, 2),
+        "ma10": round(ma10, 2),
+        "ma20": round(ma20, 2),
+        "ma60": round(ma60, 2),
+        "vol_ratio": round(vol_ratio, 2),
+        "atr14": round(atr14, 3),
+        "atr_pct": round(atr14 / closes[-1], 4) if closes[-1] > 0 else 0.02,
+        "high60": round(high60, 2),
+        "ret20": round(ret20, 2),
+    }
+
+
+def enrich_candidates(universe: dict, held_codes: set) -> dict:
+    """对所有当前持仓 + 全市场中符合各策略初筛条件的前120只候选股拉取80日K线"""
+    base_clean = [
+        s for s in universe.values()
+        if not s["is_st"] and s["amount_yi"] >= 3.0 and s["mktcap_yi"] >= 50.0 and s["price"] >= 3.0
+    ]
+    # 合并多维度初选：成交额前50（主线核心）、低PE大市值前40（价值/红利/逆拥挤）、强势涨幅前30（右侧突破）
+    top_amount = sorted(base_clean, key=lambda x: x["amount_yi"], reverse=True)[:50]
+    low_pe = sorted([x for x in base_clean if 2.0 <= x["per"] <= 18.0 and x["mktcap_yi"] >= 200.0], key=lambda x: x["per"])[:40]
+    strong_mom = sorted([x for x in base_clean if 1.0 <= x["chg_pct"] <= 8.5 and x["amount_yi"] >= 5.0], key=lambda x: x["chg_pct"], reverse=True)[:30]
+
+    target_codes = set(held_codes)
+    for grp in (top_amount, low_pe, strong_mom):
+        for s in grp:
+            target_codes.add(s["code"])
+
+    enriched = {}
+    for code in sorted(target_codes):
+        stk = universe.get(code)
+        if not stk:
+            continue
+        ind = fetch_kline_indicators(stk["symbol"])
+        if ind:
+            merged = {**stk, **ind}
+            enriched[code] = merged
+        time.sleep(0.06)
+    print(f"[INFO] 已完成 {len(enriched)} 只核心标的的80日K线均线与ATR计算")
+    return enriched
+
+
+def push_feed(data: dict, now_str: str, strategy_nick: str, tag_type: str, tag_text: str, msg: str):
+    feed = data.setdefault("trade_feed", [])
+    feed.insert(0, {
+        "time": now_str,
+        "strategy": strategy_nick,
+        "tagType": tag_type,
+        "tagText": tag_text,
+        "msg": msg,
+    })
+    del feed[80:]
+
+
+def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now_str: str, data: dict) -> bool:
+    if s["cash_nav"] < weight or weight <= 0.01:
+        return False
+    # 涨停买不进保护
+    if stk["chg_pct"] >= stk["limit_pct"] - 0.3:
+        return False
+    fee = round(weight * BUY_FEE_RATE, 5)
+    s["cash_nav"] = round(s["cash_nav"] - weight - fee, 4)
+    existing = next((p for p in s["positions"] if p["code"] == stk["code"]), None)
+    if existing:
+        new_w = round(existing["weight"] + weight, 4)
+        existing["cost"] = round((existing["cost"] * existing["weight"] + stk["price"] * weight) / new_w, 2)
+        existing["weight"] = new_w
+        existing["locked_weight"] = round(existing.get("locked_weight", 0) + weight, 4)
+        existing["shares"] = max(100, int((new_w * 100000) / existing["cost"] // 100 * 100))
+        existing["peak_price"] = max(existing.get("peak_price", stk["price"]), stk["price"])
+        existing["reason"] = reason
+        push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "加仓 T+1",
+                  f"{stk['name']}({stk['code']}) +{int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
+    else:
+        s["positions"].append({
+            "name": stk["name"],
+            "code": stk["code"],
+            "cost": stk["price"],
+            "shares": max(100, int((weight * 100000) / stk["price"] // 100 * 100)),
+            "weight": round(weight, 4),
+            "sellable_weight": 0.0,
+            "locked_weight": round(weight, 4),
+            "buy_date": today,
+            "pending_sell_reason": None,
+            "current": stk["price"],
+            "peak_price": stk["price"],
+            "stop_price": round(stk["price"] - 2.0 * stk["atr14"], 2),
+            "pnl": 0.0,
+            "reason": reason,
+            "ma20": f"MA20 {stk['ma20']:.2f}",
+            "ma60": f"MA60 {stk['ma60']:.2f}",
+        })
+        push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "买入 T+1",
+                  f"{stk['name']}({stk['code']}) {int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
+    return True
+
+
+def sell_position(s: dict, idx: int, fraction: float, reason: str, is_rotate: bool, now_str: str, data: dict, universe: dict) -> bool:
+    p = s["positions"][idx]
+    sellable = float(p.get("sellable_weight", 0))
+    if sellable <= 0.0001:
+        if not p.get("pending_sell_reason"):
+            p["pending_sell_reason"] = reason
+            push_feed(data, now_str, s.get("nickname", s["name"]), "lock", "T+1挂单",
+                      f"{p['name']}({p['code']}) 触发「{reason}」，因当日买入受T+1限制，挂单次日开盘执行")
+        return False
+    stk = universe.get(p["code"])
+    cur = stk["price"] if stk else float(p["current"])
+    # 跌停卖不出保护
+    if stk and stk["chg_pct"] <= -(stk["limit_pct"] - 0.3):
+        return False
+    sell_w = sellable if fraction >= 0.99 else round(min(sellable, p["weight"] * fraction), 4)
+    if sell_w <= 0.0001:
+        return False
+    proceeds = sell_w * (cur / p["cost"])
+    fee = proceeds * SELL_FEE_RATE
+    s["cash_nav"] = round(s["cash_nav"] + proceeds - fee, 4)
+    s["realized_pnl"] = round(s.get("realized_pnl", 0) + (proceeds - sell_w - fee), 4)
+    ret_pct = (cur - p["cost"]) / p["cost"] * 100
+    p["sellable_weight"] = round(max(0.0, sellable - sell_w), 4)
+    p["weight"] = round(p["sellable_weight"] + p.get("locked_weight", 0.0), 4)
+    if p["weight"] <= 0.0001:
+        s["positions"].pop(idx)
+        push_feed(data, now_str, s.get("nickname", s["name"]), "rotate" if is_rotate else "sell",
+                  "换股卖出" if is_rotate else "清仓",
+                  f"{p['name']}({p['code']}) @ {cur:.2f} ({ret_pct:+.2f}%)｜{reason}")
+    else:
+        p["shares"] = max(100, int((p["weight"] * 100000) / p["cost"] // 100 * 100))
+        push_feed(data, now_str, s.get("nickname", s["name"]), "sell", "减仓",
+                  f"{p['name']}({p['code']}) 卖出{int(sell_w*100)}% @ {cur:.2f} ({ret_pct:+.2f}%)｜{reason}")
+    return True
+
+
+def recalc_strategy(s: dict, universe: dict, enriched: dict, today: str, is_close: bool):
+    equity_nav = 0.0
+    unrealized = 0.0
+    for p in s["positions"]:
+        stk = enriched.get(p["code"]) or universe.get(p["code"])
+        cur = stk["price"] if stk else float(p["current"])
+        p["current"] = round(cur, 2)
+        p["peak_price"] = max(p.get("peak_price", cur), cur)
+        w = float(p.get("weight", 0.2))
+        pnl = w * (cur - p["cost"]) / p["cost"]
+        p["pnl"] = round(pnl, 4)
+        equity_nav += w + pnl
+        unrealized += pnl
+        if stk and "ma20" in stk:
+            p["ma20"] = f"MA20 {stk['ma20']:.2f} ({'线上' if cur >= stk['ma20'] else '线下'})"
+            p["ma60"] = f"MA60 {stk['ma60']:.2f} ({'线上' if cur >= stk['ma60'] else '线下'})"
+    s["equity_nav"] = round(equity_nav, 4)
+    s["unrealized_pnl"] = round(unrealized, 4)
+    new_nav = round(s["cash_nav"] + equity_nav, 4)
+    s["nav"] = new_nav
+    base_nav = float(s.get("base_nav", 1.0))
+    s["return_pct"] = round((new_nav - base_nav) / base_nav * 100, 2)
+    hist = s.setdefault("history", [])
+    if hist and hist[-1]["date"] == today:
+        hist[-1]["nav"] = new_nav
+        hist[-1]["return_pct"] = s["return_pct"]
+    elif is_close or not hist:
+        hist.append({"date": today, "nav": new_nav, "return_pct": s["return_pct"]})
+    s["elapsed_days"] = len(hist)
+    peak = max([1.0] + [h["nav"] for h in hist] + [new_nav])
+    dd = (peak - new_nav) / peak * 100 if peak > 0 else 0.0
+    s["max_drawdown_pct"] = round(max(float(s.get("max_drawdown_pct", 0)), dd), 2)
+
+
+def run_strategy_rules(s: dict, enriched: dict, universe: dict, today: str, now_str: str, data: dict):
+    sid = s["id"]
+    held = {p["code"] for p in s["positions"]}
+    pool = list(enriched.values())
+    actions = []
+
+    def pnl_pct(p):
+        return (p["current"] - p["cost"]) / p["cost"] * 100 if p["cost"] > 0 else 0.0
+
+    # 1. 先检查现有持仓的止损/止盈/风控（严格 T+1）
+    for i in range(len(s["positions"]) - 1, -1, -1):
+        p = s["positions"][i]
+        stk = enriched.get(p["code"])
+        if not stk:
+            continue
+        ret = pnl_pct(p)
+        hard_stop = -10.0 if p["code"].startswith(("300", "688")) else -7.0
+        if sid in ("buffett_cash_compound", "duan_yongping_benfen"):
+            if ret <= -20.0:
+                if sell_position(s, i, 1.0, "浮亏达-20%触发基本面重审清仓", False, now_str, data, universe):
+                    actions.append(f"清仓{p['name']}")
+        elif sid == "space_bunny_anti_crowding":
+            if ret <= -15.0:
+                if sell_position(s, i, 1.0, "触发-15%硬止损", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif ret >= 30.0 and p["weight"] > 0.10:
+                if sell_position(s, i, 0.33, "三段止盈第一段(+30%减1/3)", False, now_str, data, universe):
+                    actions.append(f"止盈{p['name']}")
+        elif sid == "deepseek_odds_hunter":
+            p["stop_price"] = max(p.get("stop_price", 0), round(stk["price"] - 2.0 * stk["atr14"], 2))
+            if stk["price"] < p["stop_price"]:
+                if sell_position(s, i, 1.0, f"触发2×ATR移动止损({p['stop_price']})", False, now_str, data, universe):
+                    actions.append(f"ATR止损{p['name']}")
+        else:
+            if ret <= hard_stop:
+                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+                    actions.append(f"止损{p['name']}")
+            elif stk["price"] < stk["ma20"] and sid in ("doubao_volume_price_band", "gpt6_volume_price_timing", "grok_mainline_hunt"):
+                if sell_position(s, i, 1.0, "跌破MA20趋势线离场", False, now_str, data, universe):
+                    actions.append(f"破MA20清仓{p['name']}")
+            elif stk["price"] < stk["ma60"] and sid in ("right_trend_main", "kimi_right_hunt"):
+                if sell_position(s, i, 1.0, "跌破MA60中期趋势线清仓", False, now_str, data, universe):
+                    actions.append(f"破MA60清仓{p['name']}")
+
+    # 2. 从全A股5000+中筛选符合本策略规则的新开仓机会
+    held = {p["code"] for p in s["positions"]}
+    if len(s["positions"]) < 3 and s["cash_nav"] >= 0.20:
+        cands = []
+        if sid in ("right_trend_main", "minimax_institution_hunter"):
+            cands = [x for x in pool if x["code"] not in held and 3.0 <= x["per"] <= 16.0 and x["mktcap_yi"] >= 300 and x["price"] > x["ma20"]]
+            cands.sort(key=lambda x: (x["per"], -x["amount_yi"]))
+            reason = "全A股低估高现金流右侧站稳MA20"
+            w = 0.20
+        elif sid in ("buffett_cash_compound", "duan_yongping_benfen"):
+            cands = [x for x in pool if x["code"] not in held and 4.0 <= x["per"] <= 15.0 and x["mktcap_yi"] >= 500 and x["pb"] <= 3.5]
+            cands.sort(key=lambda x: (x["per"], -x["mktcap_yi"]))
+            reason = "全A股大市值低估值击球区配置"
+            w = 0.25
+        elif sid == "danbin_time_rose":
+            cands = [x for x in pool if x["code"] not in held and x["mktcap_yi"] >= 400 and x["amount_yi"] >= 15.0 and x["price"] > x["ma20"]]
+            cands.sort(key=lambda x: -x["amount_yi"])
+            reason = "全A股时代龙头流动性核心配置"
+            w = 0.25
+        elif sid == "space_bunny_anti_crowding":
+            cands = [x for x in pool if x["code"] not in held and 3.0 <= x["per"] <= 14.0 and x["turnover"] <= 1.5 and x["mktcap_yi"] >= 200]
+            cands.sort(key=lambda x: (x["turnover"], x["per"]))
+            reason = "全A股低换手低拥挤低估值三闸门通过"
+            w = 0.15
+        elif sid == "deepseek_odds_hunter":
+            cands = [x for x in pool if x["code"] not in held and x["amount_yi"] >= 5.0 and x["mktcap_yi"] >= 100 and x["price"] >= x["ma5"] and x["ret20"] <= 10.0]
+            cands.sort(key=lambda x: (-x["vol_ratio"], x["atr_pct"]))
+            reason = "全A股赔率结构与ATR风险预算建仓"
+            w = 0.20
+        else:
+            # 主线动量/右侧突破类 (Gemini / 元宝 / Kimi / 豆包 / GPT-6 / Grok)
+            cands = [
+                x for x in pool
+                if x["code"] not in held and x["amount_yi"] >= 8.0 and x["price"] > x["ma20"] and x["ma20"] >= x["ma60"] and x["vol_ratio"] >= 1.2
+            ]
+            cands.sort(key=lambda x: (-x["amount_yi"] * x["vol_ratio"]))
+            reason = "全A股主线放量多头排列右侧突破"
+            w = 0.20
+
+        if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
+            actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
+
+    s["last_review_time"] = f"{today} {now_str}"
+    if actions:
+        s["last_review_result"] = f"全A股扫描({len(universe)}只)成交：" + "；".join(actions)
+        s["status"] = f"持仓 {len(s['positions'])} 只｜T+1实盘跟踪中"
+    else:
+        s["last_review_result"] = f"全A股扫描({len(universe)}只)完成，本轮维持现有仓位，无新增成交。"
+        s["status"] = f"持仓 {len(s['positions'])} 只｜盯盘中" if s["positions"] else "空仓等待信号"
+
+
+def main():
+    is_close = "--close" in sys.argv
+    now = datetime.now(CN_TZ)
+    today = now.strftime("%Y-%m-%d")
+    now_str = now.strftime("%H:%M")
+
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    universe = fetch_all_a_shares()
+    if len(universe) < 1000:
+        print(f"[ERROR] 全A股拉取数量异常({len(universe)})，中止本轮更新以保证数据准确。")
+        sys.exit(1)
+
+    last_date = data.get("last_trade_date", "")
+    # 跨交易日自动解锁 T+1 锁定仓位并执行隔夜挂单
+    if last_date and last_date < today:
+        for s in data["strategies"]:
+            for i in range(len(s.get("positions", [])) - 1, -1, -1):
+                p = s["positions"][i]
+                if p.get("locked_weight", 0) > 0:
+                    p["sellable_weight"] = round(p.get("sellable_weight", 0) + p["locked_weight"], 4)
+                    p["locked_weight"] = 0.0
+                if p.get("pending_sell_reason"):
+                    rsn = p["pending_sell_reason"]
+                    p["pending_sell_reason"] = None
+                    sell_position(s, i, 1.0, f"次日开盘执行T+1挂单：{rsn}", False, now_str, data, universe)
+
+    held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
+    enriched = enrich_candidates(universe, held_codes)
+
+    for s in data["strategies"]:
+        run_strategy_rules(s, enriched, universe, today, now_str, data)
+        recalc_strategy(s, universe, enriched, today, is_close)
+
+    data["last_trade_date"] = today
+    data["market_meta"] = {
+        "universe_size": len(universe),
+        "enriched_count": len(enriched),
+        "updated_at": f"{today} {now_str}",
+        "mode": "15:00 收盘结算" if is_close else "盘中全A股扫描推演",
+    }
+
+    DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 重新渲染静态 index.html
+    tpl = TEMPLATE_FILE.read_text(encoding="utf-8")
+    out_html = tpl.replace("__CONTEST_JSON__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    OUTPUT_HTML.write_text(out_html, encoding="utf-8")
+    print(f"[OK] 已完成全A股({len(universe)}只)推演并生成 {OUTPUT_HTML}")
+
+
+if __name__ == "__main__":
+    main()

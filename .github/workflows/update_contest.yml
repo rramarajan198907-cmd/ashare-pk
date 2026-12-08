@@ -1,0 +1,45 @@
+name: A-Share 5000+ Strategy Contest Auto Update
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 北京时间(UTC+8) 周一至周五：09:35, 10:30, 11:30, 13:30, 14:30 盘中推演
+    - cron: '35 1 * * 1-5'
+    - cron: '30 2 * * 1-5'
+    - cron: '30 3 * * 1-5'
+    - cron: '30 5 * * 1-5'
+    - cron: '30 6 * * 1-5'
+    # 北京时间 15:05 收盘净值结算
+    - cron: '5 7 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  run-contest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Full A-Share (5000+) Strategy Engine
+        run: |
+          HOUR_UTC=$(date -u +%H)
+          if [ "$HOUR_UTC" -ge 7 ]; then
+            python3 engine/run_contest.py --close
+          else
+            python3 engine/run_contest.py
+          fi
+
+      - name: Commit and Push Updated Leaderboard
+        run: |
+          git config user.name "ashare-contest-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/contest_portfolios.json index.html
+          git diff --cached --quiet || git commit -m "Update A-share 5000+ contest $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
