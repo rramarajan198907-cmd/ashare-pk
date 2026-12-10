@@ -978,6 +978,131 @@ def compute_strategy_budget(s: dict, regime_info: dict) -> dict:
     }
 
 
+def compute_dynamic_entry_weight(
+    sid: str,
+    stk: dict,
+    regime_info: dict,
+    budget: dict,
+    strategy_tag: str = "",
+) -> float:
+    """按 14 个策略各自原版规则动态计算首仓比例（彻底告别写死 20%）。
+    返回保留 2 位小数的仓位比例（如 0.08、0.14、0.28），并自动受单票上限与可用预算约束。"""
+    reg = regime_info.get("regime", "neutral")
+    atr_pct = max(0.012, float(stk.get("atr_pct", 0.025)))
+    per = float(stk.get("per", 15.0))
+    pb = float(stk.get("pb", 2.0))
+    ret20 = float(stk.get("ret20", 0.0))
+    turnover = float(stk.get("turnover", 1.5))
+    vol_ratio = float(stk.get("vol_ratio", 1.2))
+    amount_yi = float(stk.get("amount_yi", 10.0))
+
+    if sid == "deepseek_odds_hunter":
+        # 原版公式：单笔仓位 = 1.5% ÷ (2 × ATR%)，波动大自动小仓、波动小自动大仓，区间 8%-30%
+        stop_dist = max(0.05, 2.0 * atr_pct)
+        w = 0.015 / stop_dist
+        w = max(0.08, min(0.30, w))
+
+    elif sid == "gpt6_volume_price_timing":
+        # 原版公式：单笔最大亏损 0.5% ÷ 止损幅度，普通交易首仓不超过 10%（区间 5%-10%）
+        stop_dist = 0.10 if str(stk.get("code", "")).startswith(("300", "301", "688")) else 0.07
+        w = 0.005 / max(stop_dist, 2.0 * atr_pct)
+        w = max(0.05, min(0.10, w))
+
+    elif sid == "minimax_institution_hunter":
+        # 原版公式：单笔风险预算 ≤ 0.8% ÷ max(8%, 2×ATR%)，进攻单票上限 10%（区间 5%-10%）
+        stop_dist = max(0.08, 2.0 * atr_pct)
+        w = 0.008 / stop_dist
+        w = max(0.05, min(0.10, w))
+
+    elif sid == "doubao_volume_price_band":
+        # 原版规则：首仓 ≤ 15%，按大盘强势/震荡/弱势动态定仓（15% / 12% / 8%）
+        w = {"offensive": 0.15, "neutral": 0.12, "defensive": 0.08}[reg]
+
+    elif sid == "hunyuan_mainline_dragon":
+        # 原版规则：进攻单票 ≤ 20%、震荡单票 ≤ 15%、防守单票 ≤ 10%
+        w = {"offensive": 0.20, "neutral": 0.15, "defensive": 0.10}[reg]
+
+    elif sid == "grok_mainline_hunt":
+        # 原版规则：首仓不超过计划单票仓位的 50%（单票上限 25% -> 首仓 7%-12%）
+        w = {"offensive": 0.12, "neutral": 0.09, "defensive": 0.07}[reg]
+
+    elif sid == "gemini_zero_twin":
+        # 原版规则：情绪周期定仓（主升重仓 25%-30%、混沌试探 15%-18%、防守轻仓 10%）
+        if reg == "offensive":
+            w = 0.30 if amount_yi >= 35.0 else 0.25
+        elif reg == "neutral":
+            w = 0.18 if amount_yi >= 30.0 else 0.15
+        else:
+            w = 0.10
+
+    elif sid == "kimi_right_hunt":
+        # 原版规则：单票首仓 ≤ 20%，随大盘进攻/震荡/防守动态给 18%-20% / 13%-15% / 8%
+        if reg == "offensive":
+            w = 0.20 if vol_ratio >= 1.5 else 0.18
+        elif reg == "neutral":
+            w = 0.15 if vol_ratio >= 1.5 else 0.13
+        else:
+            w = 0.08
+
+    elif sid == "right_trend_main":
+        # 原版规则：右侧确认试探，按大盘档位与波动率微调（12%-20%）
+        base = {"offensive": 0.20, "neutral": 0.16, "defensive": 0.12}[reg]
+        w = base if atr_pct <= 0.025 else max(0.10, base - 0.03)
+
+    elif sid == "buffett_cash_compound":
+        # 原版规则：单票上限 35%-40%，PE×PB 越便宜（安全边际越厚）下重注（20%-35%）
+        score = max(1.0, per * pb)
+        if score <= 8.0:
+            w = 0.35
+        elif score <= 14.0:
+            w = 0.28
+        else:
+            w = 0.22
+
+    elif sid == "danbin_time_rose":
+        # 原版规则：时代龙头重仓集中（上限 35%-45%），进攻 35% / 震荡 26% / 防守 20%
+        w = {"offensive": 0.35, "neutral": 0.26, "defensive": 0.20}[reg]
+
+    elif sid == "duan_yongping_benfen":
+        # 原版规则：好生意折扣越深越重仓（上限 40%-50%），按 20 日回撤折价给 25%-38%
+        if ret20 <= -10.0:
+            w = 0.38
+        elif ret20 <= -5.0:
+            w = 0.32
+        else:
+            w = 0.25
+
+    elif sid == "space_bunny_anti_crowding":
+        # 原版规则：单票 ≤ 15%、分三笔建仓 -> 首笔按极低换手拥挤度给 5%-9%
+        if turnover <= 0.35:
+            w = 0.09
+        elif turnover <= 0.60:
+            w = 0.07
+        else:
+            w = 0.05
+
+    elif sid == "yaoshen_mainline_rotation":
+        # 原版规则：单票 10%-30%，强市主引擎真龙重仓(25%-30%)、首阴低吸(16%-20%)、弱市降档(10%-15%)
+        if strategy_tag == "panic":
+            w = 0.18
+        elif strategy_tag == "breakout":
+            if reg == "offensive":
+                w = 0.30 if (amount_yi >= 25.0 and vol_ratio >= 1.8) else 0.24
+            elif reg == "neutral":
+                w = 0.18
+            else:
+                w = 0.12
+        else:
+            # 首阴回踩低吸
+            w = {"offensive": 0.20, "neutral": 0.16, "defensive": 0.11}[reg]
+    else:
+        w = 0.15
+
+    # 受各自单票上限约束并保留 2 位小数
+    w = min(w, float(budget.get("single_cap", 0.30)))
+    return round(max(0.05, w), 2)
+
+
 def run_strategy_rules(
     s: dict,
     enriched: dict,
@@ -1336,7 +1461,7 @@ def run_strategy_rules(
     if can_open_new:
         cands = []
         reason = ""
-        w = 0.20
+        strategy_tag = ""
 
         if sid == "right_trend_main":
             # 潮信红利·右侧趋势：PE4-16、市值≥200亿、站稳MA20与MA60、低波动
@@ -1349,7 +1474,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: (x["atr_pct"], x["per"]))
             reason = "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先"
-            w = 0.20
 
         elif sid == "gemini_zero_twin":
             # Gemini·主线铁律：大成交额中军（≥15亿）、站稳MA5/MA20/MA60且MA5>MA10>MA20、涨幅0%-5.5%
@@ -1365,7 +1489,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -x["amount_yi"])
             reason = "主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先"
-            w = 0.20
 
         elif sid == "deepseek_odds_hunter":
             # DeepSeek·赔率猎手：距60日高点回撤≥8%但站回MA5、ret20≤6%、量比≥1.05，按回撤赔率降序
@@ -1379,7 +1502,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: (-(x["high60"] / x["price"]), x["atr_pct"]))
             reason = "赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
-            w = 0.20
 
         elif sid == "hunyuan_mainline_dragon":
             # 元宝·主线擒龙（仅14:30-14:57尾盘开仓）：领涨龙头，涨幅3%-8.8%、接近60日新高、换手率≥3%
@@ -1393,7 +1515,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -(x["chg_pct"] * x["vol_ratio"]))
             reason = "主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高、换手活跃，涨幅×量比最强优先"
-            w = 0.20
 
         elif sid == "kimi_right_hunt":
             # Kimi·右侧猎杀：中盘成长突破，市值80-600亿、站稳MA60且MA20>MA60、接近60日新高
@@ -1407,7 +1528,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -(x["ret20"] * x["vol_ratio"]))
             reason = "右侧猎杀：中盘成长站稳MA60且逼近60日高点，20日涨幅×量比优先"
-            w = 0.20
 
         elif sid == "doubao_volume_price_band":
             # 豆包·量价波段（仅14:30-14:57尾盘开仓）：多头趋势缩量回踩MA20（±3.5%内、量比0.45-1.10）
@@ -1422,7 +1542,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: abs(x["price"] / x["ma20"] - 1.0))
             reason = "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
-            w = 0.20
 
         elif sid == "gpt6_volume_price_timing":
             # GPT-6·量价择时：放量启动（量比≥1.8）、刚站上MA20上方0%-4.5%、站稳MA60、非近次新(bars≥60)
@@ -1438,7 +1557,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -x["vol_ratio"])
             reason = "量价择时：站稳MA60且放量刚站上MA20(0~4.5%)，量比最大优先"
-            w = 0.20
 
         elif sid == "grok_mainline_hunt":
             # Grok·主线猎杀：专攻双创高弹性（300/301/688）、成交额≥3亿、站稳MA20，按换手率×涨幅降序
@@ -1451,7 +1569,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -(x["turnover"] * x["chg_pct"]))
             reason = "主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
-            w = 0.20
 
         elif sid == "minimax_institution_hunter":
             # Minimax·制度猎手：机构控盘慢牛，市值150-1200亿、PE10-35、换手1.0%-3.5%、收盘>MA20>MA60
@@ -1466,7 +1583,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: (x["atr_pct"], -x["ret20"]))
             reason = "制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
-            w = 0.20
 
         elif sid == "buffett_cash_compound":
             # 巴菲特·现金复利：超大盘护城河，市值≥800亿、PE4-14、PB≤2.2、换手≤1.5%，按PE×PB升序
@@ -1480,7 +1596,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: x["per"] * x["pb"])
             reason = "现金复利：超大盘低估值护城河，PE×PB最低优先"
-            w = 0.25
 
         elif sid == "danbin_time_rose":
             # 但斌·时间的玫瑰：核心成长白马，市值≥400亿、PE16-55、站稳MA60，按市值×成交额降序
@@ -1493,7 +1608,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: -(x["mktcap_yi"] * x["amount_yi"]))
             reason = "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
-            w = 0.25
 
         elif sid == "duan_yongping_benfen":
             # 段永平·本分守正：好生意逆向回调，市值≥300亿、PE8-22、PB1.2-4.0、ret20≤2.5%，按回调幅度与低换手排序
@@ -1507,7 +1621,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: (x["ret20"], x["turnover"]))
             reason = "本分守正：好生意逆向回调，回撤幅度与低换手优先"
-            w = 0.25
 
         elif sid == "space_bunny_anti_crowding":
             # Space Bunny·逆拥挤：全市场极低拥挤冷门，换手≤0.8%、成交0.8-8亿、PE4-15、PB≤1.8，按换手率升序
@@ -1521,7 +1634,6 @@ def run_strategy_rules(
             ]
             cands.sort(key=lambda x: x["turnover"])
             reason = "逆拥挤：极低换手冷门低估值，换手率最低优先"
-            w = 0.15
 
         elif sid == "yaoshen_mainline_rotation":
             # 药神·主线大票右侧轮动：三大实盘量化战法按盘面自动切换
@@ -1583,26 +1695,32 @@ def run_strategy_rules(
             if is_extreme_panic and panic_cands:
                 cands = panic_cands
                 reason = "药神冰点深V抄底：流动性恐慌日优质大票放量承接"
-                w = 0.20
+                strategy_tag = "panic"
             elif in_morning_core and breakout_cands:
                 cands = breakout_cands
                 reason = "药神主引擎(早盘突破)：大票真龙多头放量突破60日新高"
-                w = 0.20
+                strategy_tag = "breakout"
             elif pullback_cands:
                 cands = pullback_cands
                 reason = "药神首阴低吸：主升浪大票缩量回踩MA5/MA10精准买点"
-                w = 0.20
+                strategy_tag = "pullback"
             elif breakout_cands and not s["positions"]:
-                # 若尚为空仓且午盘出现极强真龙突破，允许先开首仓建底
                 cands = breakout_cands
                 reason = "药神真龙试仓：大票多头放量突破60日新高"
-                w = 0.20
+                strategy_tag = "breakout"
 
-        if total_w + w <= budget["cap"] + 1e-6:
-            if cands and buy_position(s, cands[0], w, reason, today, now_str, data):
-                actions.append(f"买入{cands[0]['name']}({cands[0]['code']})")
-        elif cands:
-            skip_reason = f"大盘{regime_info['regime_label']}档位总仓上限{int(budget['cap']*100)}%，本轮不新开仓"
+        if cands:
+            top_stk = cands[0]
+            w = compute_dynamic_entry_weight(sid, top_stk, regime_info, budget, strategy_tag)
+            avail_cap = round(budget["cap"] - total_w, 4)
+            # 若剩余总仓位空间不足理想首仓、但仍≥最小5%且≥理想首仓一半，自动按剩余预算缩仓买入
+            if avail_cap < w and avail_cap >= max(0.05, w * 0.5):
+                w = round(avail_cap, 2)
+            if total_w + w <= budget["cap"] + 1e-6:
+                if buy_position(s, top_stk, w, reason, today, now_str, data):
+                    actions.append(f"买入{top_stk['name']}({top_stk['code']} {int(round(w*100))}%)")
+            else:
+                skip_reason = f"大盘{regime_info['regime_label']}档位总仓上限{int(budget['cap']*100)}%，剩余空间不足本轮不开新仓"
 
     # E. 药神专属：1:1 同单无缝换股“弃弱切真龙”（仓位已高或有滞涨弱票时，直接卖弱买强）
     if sid == "yaoshen_mainline_rotation" and not budget["block_open"] and s["positions"]:
