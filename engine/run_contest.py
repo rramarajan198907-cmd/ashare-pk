@@ -639,7 +639,7 @@ def push_feed(data: dict, now_str: str, strategy_nick: str, tag_type: str, tag_t
         "tagText": tag_text,
         "msg": msg,
     })
-    del feed[80:]
+    del feed[120:]
 
 
 def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now_str: str, data: dict) -> bool:
@@ -661,6 +661,7 @@ def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now
         existing["add_count"] = int(existing.get("add_count", 0)) + 1
         existing["last_add_date"] = today
         existing["reason"] = reason
+        s["last_action_date"] = today
         push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "加仓 T+1",
                   f"{stk['name']}({stk['code']}) +{int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
     else:
@@ -687,6 +688,7 @@ def buy_position(s: dict, stk: dict, weight: float, reason: str, today: str, now
             "ma60": f"MA60 {stk['ma60']:.2f}",
         })
         s["last_open_date"] = today
+        s["last_action_date"] = today
         push_feed(data, now_str, s.get("nickname", s["name"]), "buy", "买入 T+1",
                   f"{stk['name']}({stk['code']}) {int(weight*100)}% @ {stk['price']:.2f}｜{reason}")
     return True
@@ -716,6 +718,7 @@ def sell_position(s: dict, idx: int, fraction: float, reason: str, is_rotate: bo
     ret_pct = (cur - p["cost"]) / p["cost"] * 100
     p["sellable_weight"] = round(max(0.0, sellable - sell_w), 4)
     p["weight"] = round(p["sellable_weight"] + p.get("locked_weight", 0.0), 4)
+    s["last_action_date"] = datetime.now(CN_TZ).strftime("%Y-%m-%d")
     if p["weight"] <= 0.0001:
         s["positions"].pop(idx)
         push_feed(data, now_str, s.get("nickname", s["name"]), "rotate" if is_rotate else "sell",
@@ -1650,6 +1653,42 @@ def run_strategy_rules(
         s["status"] = f"持仓 {len(s['positions'])} 只｜盯盘中" if s["positions"] else f"空仓等待信号{tail_msg}"
 
 
+def emit_daily_idle_reviews(data: dict, today: str, now_str: str) -> int:
+    """每个交易日收盘结算时，为当日无任何买卖操作的策略发一条『日终盯盘』分析到操作栏，
+    证明其正常巡检运作，并说明未操作原因（每策略每个交易日最多发 1 条，绝不刷屏）。"""
+    emitted = 0
+    for s in data.get("strategies", []):
+        if s.get("last_action_date") == today or s.get("last_open_date") == today:
+            continue
+        if s.get("last_review_feed_date") == today:
+            continue
+        sid = s.get("id", "")
+        pos = s.get("positions") or []
+        nav = float(s.get("nav", 1.0))
+        ret = float(s.get("return_pct", 0.0))
+        ret_str = f"{ret:+.2f}%"
+        if pos:
+            total_pct = int(round(sum(float(p.get("weight", 0)) for p in pos) * 100))
+            names = "、".join(f"{p['name']}({int(round(float(p['weight'])*100))}%)" for p in pos)
+            if sid in LOW_FREQ_STRATEGIES and _days_between(s.get("last_open_date"), today) < 3:
+                reason = "处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
+            else:
+                reason = "全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+            msg = f"今日无买卖｜持仓{len(pos)}只({names}，总仓{total_pct}%，净值{nav:.4f}/{ret_str})｜{reason}"
+        else:
+            if sid in TAIL_ONLY_STRATEGIES:
+                reason = "全市场巡检正常，14:30-14:57 尾盘窗口未出现合格买点，继续空仓等待"
+            else:
+                reason = "全市场巡检正常，今日未出现同时满足自身严选标准的标的，严守纪律空仓观望"
+            msg = f"今日无买卖｜空仓0%(净值{nav:.4f}/{ret_str})｜{reason}"
+        push_feed(data, now_str, s.get("nickname", s["name"]), "review", "日终盯盘", msg)
+        s["last_review_feed_date"] = today
+        emitted += 1
+    if emitted:
+        print(f"[INFO] 已向操作栏推送 {emitted} 条『日终盯盘』无操作复盘分析")
+    return emitted
+
+
 def main():
     now = datetime.now(CN_TZ)
     today = now.strftime("%Y-%m-%d")
@@ -1722,6 +1761,9 @@ def main():
             if not s.get("positions"):
                 s["status"] = "空仓等待信号"
         recalc_strategy(s, universe, enriched, today, is_close)
+
+    if is_close and trade_day_confirmed:
+        emit_daily_idle_reviews(data, today, now_str)
 
     if trade_day_confirmed:
         data["last_trade_date"] = today

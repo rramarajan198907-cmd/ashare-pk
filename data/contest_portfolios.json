@@ -489,7 +489,8 @@
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
       "sold_today_codes": [],
-      "last_open_date": "2026-12-09"
+      "last_open_date": "2026-12-09",
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "kimi_right_hunt",
@@ -682,7 +683,8 @@
       "sold_today_codes": [
         "601169"
       ],
-      "last_open_date": "2026-12-09"
+      "last_open_date": "2026-12-09",
+      "last_action_date": "2026-12-10"
     },
     {
       "id": "gpt6_volume_price_timing",
@@ -813,7 +815,8 @@
       "start_date": "2026-12-07",
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
-      "sold_today_codes": []
+      "sold_today_codes": [],
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "grok_mainline_hunt",
@@ -1181,7 +1184,8 @@
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
       "sold_today_codes": [],
-      "last_open_date": "2026-12-08"
+      "last_open_date": "2026-12-08",
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "danbin_time_rose",
@@ -1285,7 +1289,8 @@
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
       "sold_today_codes": [],
-      "last_open_date": "2026-12-08"
+      "last_open_date": "2026-12-08",
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "duan_yongping_benfen",
@@ -1392,7 +1397,8 @@
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
       "sold_today_codes": [],
-      "last_open_date": "2026-12-08"
+      "last_open_date": "2026-12-08",
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "space_bunny_anti_crowding",
@@ -1489,7 +1495,8 @@
       "elapsed_days": 3,
       "sold_today_date": "2026-12-10",
       "sold_today_codes": [],
-      "last_open_date": "2026-12-08"
+      "last_open_date": "2026-12-08",
+      "last_review_feed_date": "2026-12-10"
     },
     {
       "id": "yaoshen_mainline_rotation",
@@ -1603,6 +1610,48 @@
   ],
   "custom_strategy_slots": [],
   "trade_feed": [
+    {
+      "time": "15:05",
+      "strategy": "逆拥挤",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(中国人寿(15%)，总仓15%，净值0.9986/-0.14%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
+    },
+    {
+      "time": "15:05",
+      "strategy": "本分守正",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(宁德时代(25%)，总仓25%，净值0.9986/-0.14%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
+    },
+    {
+      "time": "15:05",
+      "strategy": "时间的玫瑰",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(贵州茅台(25%)，总仓25%，净值1.0010/+0.10%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
+    },
+    {
+      "time": "15:05",
+      "strategy": "现金复利",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(华夏银行(25%)，总仓25%，净值1.0035/+0.35%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
+    },
+    {
+      "time": "15:05",
+      "strategy": "量价择时",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜空仓0%(净值1.0000/+0.00%)｜全市场巡检正常，今日未出现同时满足自身严选标准的标的，严守纪律空仓观望"
+    },
+    {
+      "time": "15:05",
+      "strategy": "主线擒龙",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(格尔软件(20%)，总仓20%，净值1.0055/+0.55%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
     {
       "time": "11:21",
       "strategy": "药神轮动",
@@ -1768,7 +1817,7 @@
     "index_verify": "4/4源核验(新浪/腾讯/东方财富/同花顺)"
   },
   "audit_meta": {
-    "checked_at": "2026-12-10 16:57",
+    "checked_at": "2026-12-10 17:02",
     "status": "通过",
     "price_cross_check": "跨源对价 16/16 只(最大差 0.00%)",
     "auto_fixed_count": 0,
