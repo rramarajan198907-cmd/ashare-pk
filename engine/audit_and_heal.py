@@ -102,7 +102,7 @@ def audit_and_heal(data: dict, today: str, now_str: str, fetch_live: bool = True
     held_codes = sorted({p["code"] for s in strategies for p in s.get("positions", []) if p.get("code")})
     tx_prices = fetch_tencent_prices(held_codes) if (fetch_live and held_codes) else {}
     max_price_diff_pct = 0.0
-    checked_price_cnt = 0
+    checked_price_codes = set()
 
     # 2. 逐策略账目守恒、T+1 锁仓与跨源现价自动纠偏
     all_held_codes_list = []
@@ -137,7 +137,7 @@ def audit_and_heal(data: dict, today: str, now_str: str, fetch_live: bool = True
 
             # 跨源对价校验与自动纠偏
             if code in tx_prices:
-                checked_price_cnt += 1
+                checked_price_codes.add(code)
                 tx_px = tx_prices[code]
                 diff_pct = abs(cur - tx_px) / tx_px * 100.0
                 max_price_diff_pct = max(max_price_diff_pct, diff_pct)
@@ -237,7 +237,7 @@ def audit_and_heal(data: dict, today: str, now_str: str, fetch_live: bool = True
 
     status = "阻断" if criticals else ("已自动纠偏" if fixes else ("通过(含提示)" if warnings else "通过"))
     price_summary = (
-        f"跨源对价 {checked_price_cnt}/{len(held_codes)} 只(最大差 {max_price_diff_pct:.2f}%)"
+        f"跨源对价 {len(checked_price_codes)}/{len(held_codes)} 只(最大差 {max_price_diff_pct:.2f}%)"
         if held_codes else "当前无持仓"
     )
 
