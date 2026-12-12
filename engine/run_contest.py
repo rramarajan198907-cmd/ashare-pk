@@ -719,8 +719,14 @@ def sell_position(s: dict, idx: int, fraction: float, reason: str, is_rotate: bo
     ret_pct = (cur - p["cost"]) / p["cost"] * 100
     p["sellable_weight"] = round(max(0.0, sellable - sell_w), 4)
     p["weight"] = round(p["sellable_weight"] + p.get("locked_weight", 0.0), 4)
-    s["last_action_date"] = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    action_day = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    s["last_action_date"] = action_day
     if p["weight"] <= 0.0001:
+        if ret_pct < 0:
+            s["consecutive_losses"] = int(s.get("consecutive_losses", 0)) + 1
+            s["last_loss_date"] = action_day
+        else:
+            s["consecutive_losses"] = 0
         s["positions"].pop(idx)
         push_feed(data, now_str, s.get("nickname", s["name"]), "rotate" if is_rotate else "sell",
                   "换股卖出" if is_rotate else "清仓",
@@ -895,7 +901,9 @@ def compute_strategy_budget(s: dict, regime_info: dict) -> dict:
             note = f"回撤{dd:.1f}%触发5%降半仓熔断"
     elif sid == "grok_mainline_hunt":
         cap = {"offensive": 0.80, "neutral": 0.45, "defensive": 0.20}[reg]
-        single_cap = 0.30
+        single_cap = 0.25
+        consec_losses = int(s.get("consecutive_losses", 0))
+        loss_gap = _days_between(s.get("last_loss_date"), datetime.now(CN_TZ).strftime("%Y-%m-%d"))
         if dd >= 12.0:
             cap = 0.0
             block_open = True
@@ -905,6 +913,10 @@ def compute_strategy_budget(s: dict, regime_info: dict) -> dict:
             cap = min(cap, 0.30)
             block_open = True
             note = f"回撤{dd:.1f}%触发8%降仓熔断(≤30%)"
+        elif consec_losses >= 2 and loss_gap < 4:
+            cap = min(cap, 0.30)
+            block_open = True
+            note = f"连续{consec_losses}笔止损触发3日停火防守(总仓≤30%暂停开新仓)"
     elif sid == "minimax_institution_hunter":
         cap = {"offensive": 0.75, "neutral": 0.55, "defensive": 0.25}[reg]
         single_cap = 0.30
@@ -1277,8 +1289,9 @@ def run_strategy_rules(
                     actions.append(f"破MA10减仓{p['name']}")
 
         elif sid == "grok_mainline_hunt":
-            if ret <= hard_stop:
-                if sell_position(s, i, 1.0, f"触发硬止损({hard_stop}%)", False, now_str, data, universe):
+            # 严格按 Grok 原版策略：浮亏达 -7% 或跌破 MA20 立即清仓（不套用双创 -10% 宽止损）
+            if ret <= -7.0:
+                if sell_position(s, i, 1.0, "触发Grok原版-7%硬止损清仓", False, now_str, data, universe):
                     actions.append(f"止损{p['name']}")
             elif cur < stk["ma20"]:
                 if sell_position(s, i, 1.0, "跌破MA20趋势线清仓", False, now_str, data, universe):

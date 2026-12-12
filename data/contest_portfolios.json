@@ -1051,7 +1051,9 @@
         "688820"
       ],
       "last_open_date": "2026-12-11",
-      "last_action_date": "2026-12-11"
+      "last_action_date": "2026-12-11",
+      "consecutive_losses": 1,
+      "last_loss_date": "2026-12-11"
     },
     {
       "id": "minimax_institution_hunter",
