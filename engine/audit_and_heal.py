@@ -77,7 +77,10 @@ def fetch_tencent_prices(codes: list[str]) -> dict[str, float]:
 
 def _parse_hhmm(s: str) -> dtime | None:
     try:
-        parts = str(s).strip().split(":")
+        txt = str(s).strip()
+        if " " in txt:
+            txt = txt.split()[-1]
+        parts = txt.split(":")
         return dtime(int(parts[0]), int(parts[1]))
     except Exception:
         return None
@@ -224,9 +227,9 @@ def audit_and_heal(data: dict, today: str, now_str: str, fetch_live: bool = True
                         f"发现非连续竞价时段违规成交：{item.get('time')} {item.get('strategy')} {tag} {item.get('msg', '')[:30]}"
                     )
                 if item.get("strategy") in TAIL_STRATEGIES_NICK and "买入" in tag and t:
-                    if not (dtime(14, 30) <= t < dtime(14, 57)):
+                    if not (dtime(14, 20) <= t < dtime(14, 57)):
                         warnings.append(
-                            f"[{item.get('strategy')}] 买入时间 {item.get('time')} 不在 14:30-14:57 尾盘窗口内"
+                            f"[{item.get('strategy')}] 买入时间 {item.get('time')} 不在 14:20-14:57 尾盘窗口内"
                         )
 
     # 4. 策略趋同度监控（防多策略意外买成同一只）

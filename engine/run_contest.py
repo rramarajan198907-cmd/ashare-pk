@@ -632,8 +632,9 @@ def enrich_candidates(universe: dict, held_codes: set) -> dict:
 
 def push_feed(data: dict, now_str: str, strategy_nick: str, tag_type: str, tag_text: str, msg: str):
     feed = data.setdefault("trade_feed", [])
+    ts = now_str if "-" in str(now_str) else f"{datetime.now(CN_TZ).strftime('%m-%d')} {now_str}"
     feed.insert(0, {
-        "time": now_str,
+        "time": ts,
         "strategy": strategy_nick,
         "tagType": tag_type,
         "tagText": tag_text,
@@ -775,7 +776,7 @@ TAIL_ONLY_STRATEGIES = {
     "hunyuan_mainline_dragon",
     "doubao_volume_price_band",
 }
-TAIL_WINDOW_START = dtime(14, 30)
+TAIL_WINDOW_START = dtime(14, 20)
 TAIL_WINDOW_END = dtime(14, 57)
 
 
@@ -1364,11 +1365,11 @@ def run_strategy_rules(
             elif 1 <= hold_days <= 3 and (ret <= -4.5 or cur < stk["ma10"]):
                 if sell_position(s, i, 1.0, f"0-2天闪电纠错(浮盈{ret:+.1f}%/破MA10一刀切清零)", False, now_str, data, universe):
                     actions.append(f"闪电纠错{p['name']}")
-            elif (ma20_dev >= 30.0 or (ret >= 18.0 and cur < stk["ma5"])) and sellable > 0.0001:
-                if sell_position(s, i, 1.0, f"高位加速止盈撤退(偏离MA20 {ma20_dev:+.1f}%/破MA5)", False, now_str, data, universe):
+            elif ((ret >= 12.0 and ma20_dev >= 30.0) or (ret >= 18.0 and cur < stk["ma5"])) and sellable > 0.0001:
+                if sell_position(s, i, 1.0, f"高位加速止盈撤退(浮盈{ret:+.1f}%/偏离MA20 {ma20_dev:+.1f}%/破MA5)", False, now_str, data, universe):
                     actions.append(f"高位止盈{p['name']}")
-            elif ma20_dev >= 20.0 and tp_stage < 1 and sellable > 0.0001:
-                if sell_position(s, i, 0.5, f"高位加速偏离MA20达+{ma20_dev:.1f}%，分批兑现50%", False, now_str, data, universe):
+            elif ret >= 8.0 and ma20_dev >= 20.0 and tp_stage < 1 and sellable > 0.0001:
+                if sell_position(s, i, 0.5, f"高位加速止盈(浮盈{ret:+.1f}%/偏离MA20 +{ma20_dev:.1f}%)，分批兑现50%", False, now_str, data, universe):
                     p["tp_stage"] = 1
                     actions.append(f"分批止盈{p['name']}")
 
@@ -1453,7 +1454,7 @@ def run_strategy_rules(
         skip_reason = "今日已新开1仓，按频率纪律不再开第2仓"
     elif sid in TAIL_ONLY_STRATEGIES and not (TAIL_WINDOW_START <= now.time() < TAIL_WINDOW_END):
         can_open_new = False
-        skip_reason = "按规则仅在14:30-14:57尾盘确认开新仓"
+        skip_reason = "按规则仅在14:20-14:57尾盘确认开新仓"
     elif sid in LOW_FREQ_STRATEGIES and len(s["positions"]) >= 1 and _days_between(s.get("last_open_date"), today) < 3:
         can_open_new = False
         skip_reason = "低频价值冷却期内(间隔<3日)，不扎堆开新仓"
@@ -1669,6 +1670,8 @@ def run_strategy_rules(
                 if x["code"] not in held
                 and x["mktcap_yi"] >= 150.0
                 and x["amount_yi"] >= 6.0
+                and x["ma20"] > 0
+                and x["price"] <= x["ma20"] * 1.25
                 and x["ma5"] > x["ma10"] > x["ma20"]
                 and x["price"] >= x["high60"] * 0.90
                 and -4.5 <= x["chg_pct"] <= -0.5

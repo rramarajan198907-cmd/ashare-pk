@@ -77,6 +77,15 @@ h1{font-size:24px;font-weight:800;background:linear-gradient(120deg,#fff 25%,#ff
 .sync-btn{border:1px solid var(--line-strong);background:rgba(74,23,35,.64);color:var(--text);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:11.5px;font-weight:600;transition:border-color .2s,background .2s}
 .sync-btn:hover{border-color:rgba(255,107,129,.6);background:rgba(98,30,45,.8)}
 .sync-btn:disabled{opacity:.55;cursor:wait}
+.feed-filters{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.f-btn{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.f-btn.active,.f-btn:hover{color:#fff;border-color:var(--line-strong);background:rgba(255,77,94,.22)}
+.chart-card{background:rgba(36,11,17,.62);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:16px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;color:var(--gold);font-weight:700}
+.chart-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.chart-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chart-svg{width:100%;height:165px;display:block}
 footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-align:center}
 @media(max-width:820px){body{padding:14px 12px 28px}.metrics{grid-template-columns:1fr 1fr}.rank-row{padding:14px;grid-template-columns:44px 1fr auto;gap:12px}.panel{padding:18px 15px}}
 </style>
@@ -96,7 +105,12 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
   <div class="feed-box">
     <div class="feed-head">
       <span>📡 全A股策略调仓与 T+1 挂单流水</span>
-      <span class="tag" id="roundClock">等待云端首轮同步</span>
+      <div class="feed-filters">
+        <button class="f-btn active" type="button" data-filter="all">全部</button>
+        <button class="f-btn" type="button" data-filter="trade">仅买卖</button>
+        <button class="f-btn" type="button" data-filter="review">日终盯盘</button>
+        <span class="tag" id="roundClock">等待云端首轮同步</span>
+      </div>
     </div>
     <div id="tradeFeed" class="feed-list"></div>
   </div>
@@ -110,6 +124,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
         <button class="sync-btn" type="button" id="btnSyncNow">立即刷新</button>
       </div>
     </div>
+    <div id="topChartBox"></div>
     <div id="rankList"></div>
   </section>
 
@@ -125,6 +140,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
 let DATA = __CONTEST_JSON__;
 let strategies = [];
 let activeStrategyId = null;
+let feedFilter = "all";
 let lastSyncAt = 0;
 let lastQuoteAt = 0;
 let syncing = false;
@@ -172,11 +188,77 @@ function renderMeta(){
   if(a && auditEl){
     auditEl.textContent = `🛡️ ${a.summary}（核验于 ${a.checked_at}）`;
   }
-  const feed = DATA.trade_feed || [];
+  const feed = (DATA.trade_feed || []).filter(item => {
+    if(feedFilter === "trade") return item.tagType !== "review";
+    if(feedFilter === "review") return item.tagType === "review";
+    return true;
+  });
   const feedEl = document.getElementById("tradeFeed");
   feedEl.innerHTML = feed.length
     ? feed.map(item => `<div class="feed-item"><span class="feed-time">${item.time}</span><span class="feed-tag ${item.tagType}">${item.tagText}</span><span><b>${item.strategy}</b>：${item.msg}</span></div>`).join("")
-    : `<div class="feed-item"><span>当前暂无成交流水，等待下一交易日盘中推演。</span></div>`;
+    : `<div class="feed-item"><span>当前筛选条件下暂无流水记录。</span></div>`;
+}
+
+function buildNavSvg(seriesList, allDates){
+  if(!allDates.length || !seriesList.length) return "";
+  const W = 720, H = 165, padL = 46, padR = 16, padT = 14, padB = 24;
+  const vals = [1.0];
+  seriesList.forEach(ser => ser.points.forEach(v => { if(Number.isFinite(v)) vals.push(v); }));
+  let minV = Math.min(...vals), maxV = Math.max(...vals);
+  const span = Math.max(0.004, maxV - minV);
+  minV -= span * 0.12; maxV += span * 0.12;
+  const xAt = i => allDates.length === 1 ? (padL + W - padR) / 2 : padL + (W - padL - padR) * (i / (allDates.length - 1));
+  const yAt = v => padT + (H - padT - padB) * (1 - (v - minV) / (maxV - minV));
+  const yBase = yAt(1.0);
+  const grid = [minV, 1.0, maxV].map(v => {
+    const y = yAt(v).toFixed(1);
+    const isBase = Math.abs(v - 1.0) < 1e-6;
+    return `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${isBase?'rgba(255,209,102,.45)':'rgba(255,148,166,.12)'}" stroke-dasharray="${isBase?'4 3':'2 4'}"/><text x="${padL-6}" y="${(+y+3).toFixed(1)}" text-anchor="end" fill="#b98891" font-size="10">${v.toFixed(4)}</text>`;
+  }).join("");
+  const xLabels = allDates.map((d, i) => {
+    if(allDates.length > 7 && i !== 0 && i !== allDates.length - 1 && i % Math.ceil(allDates.length / 5) !== 0) return "";
+    return `<text x="${xAt(i).toFixed(1)}" y="${H-6}" text-anchor="middle" fill="#b98891" font-size="10">${d.slice(5)}</text>`;
+  }).join("");
+  const lines = seriesList.map(ser => {
+    const pts = ser.points.map((v, i) => Number.isFinite(v) ? `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}` : null).filter(Boolean);
+    if(!pts.length) return "";
+    const last = pts[pts.length - 1].split(",");
+    return `<polyline fill="none" stroke="${ser.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.join(" ")}"/><circle cx="${last[0]}" cy="${last[1]}" r="3.4" fill="${ser.color}"/>`;
+  }).join("");
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${xLabels}${lines}</svg>`;
+}
+
+function renderTopChart(){
+  const box = document.getElementById("topChartBox");
+  if(!box) return;
+  const top5 = strategies.slice(0, 5);
+  const dateSet = new Set();
+  top5.forEach(s => (s.history || []).forEach(h => { if(h.date) dateSet.add(h.date); }));
+  const dates = [...dateSet].sort();
+  if(dates.length < 2){ box.innerHTML = ""; return; }
+  const palette = ["#ffd166", "#34e0a1", "#7dd3fc", "#d094ff", "#ff8a9a"];
+  const series = top5.map((s, idx) => {
+    const map = {};
+    (s.history || []).forEach(h => { map[h.date] = +h.nav; });
+    map[dates[dates.length - 1]] = +s.nav;
+    return {
+      name: s.nickname || s.name,
+      ret: s.return_pct,
+      color: palette[idx % palette.length],
+      points: dates.map(d => map[d] ?? NaN),
+    };
+  });
+  const legend = series.map(ser => `<span><i class="chart-dot" style="background:${ser.color}"></i>${ser.name} (${ser.ret>=0?'+':''}${ser.ret.toFixed(2)}%)</span>`).join("");
+  box.innerHTML = `<div class="chart-card"><div class="chart-head"><span>📊 前 5 名策略净值走势对比（虚线为 1.0000 基准）</span><div class="chart-legend">${legend}</div></div>${buildNavSvg(series, dates)}</div>`;
+}
+
+function renderStrategyFeed(s){
+  const nick = s.nickname || s.name;
+  const items = (DATA.trade_feed || []).filter(item => item.strategy === nick || item.strategy === s.name);
+  if(!items.length) return `<div class="empty" style="padding:18px">暂无该策略的操作记录。</div>`;
+  return `<div class="feed-list" style="max-height:220px">` + items.map(item =>
+    `<div class="feed-item"><span class="feed-time">${item.time}</span><span class="feed-tag ${item.tagType}">${item.tagText}</span><span>${item.msg}</span></div>`
+  ).join("") + `</div>`;
 }
 
 function renderRank(){
@@ -242,13 +324,20 @@ function renderDetail(s, rank, keepScroll){
   if(!keepScroll) showDetail();
   const pos = (s.positions||[]).length;
   const sign = s.return_pct > 0 ? "+" : "";
-  detail.innerHTML = `<div class="detail-head"><div><h2>${s.name}</h2><div class="muted">当前排名：第 ${rank} 名｜状态：${s.status}</div></div><button class="back" type="button" id="btnBack">返回排行榜</button></div><div class="review-box"><div class="muted"><b>最近推演时间：</b>${s.last_review_time||"—"}</div><div class="muted" style="margin-top:6px"><b>推演结果：</b>${s.last_review_result||"—"}</div></div><div class="metrics"><div class="metric"><span>初始净值</span><b>${fmtNav(s.base_nav||1)}</b></div><div class="metric"><span>当前净值</span><b class="${s.return_pct>=0?'green':'red'}">${fmtNav(s.nav)}</b></div><div class="metric"><span>浮动盈亏</span><b class="${s.unrealized_pnl>=0?'green':'red'}">${fmtNav(s.unrealized_pnl||0)}</b></div><div class="metric"><span>总收益率</span><b class="${s.return_pct>=0?'green':'red'}">${sign}${s.return_pct.toFixed(2)}%</b></div><div class="metric"><span>最大回撤</span><b>${(s.max_drawdown_pct||0).toFixed(2)}%</b></div><div class="metric"><span>持仓数量</span><b>${pos} 只</b></div><div class="metric"><span>现金占比</span><b>${Math.round((s.cash_nav||0)*100)}%</b></div><div class="metric"><span>运行天数</span><b>${s.elapsed_days||1} 天</b></div></div><div class="position"><div class="name">📦 当前持仓</div>${pos?renderPositions(s):'<div class="empty">暂无持仓，空仓等待买点。</div>'}</div><div class="rule-block"><div class="rule-sec-title">核心策略逻辑</div><div class="rule-entry">${s.system}</div></div>${renderRules(s)}`;
+  const hist = s.history || [];
+  const dates = hist.map(h => h.date);
+  const pts = hist.map((h, i) => i === hist.length - 1 ? +s.nav : +h.nav);
+  const chartHtml = dates.length >= 2
+    ? `<div class="chart-card" style="margin:14px 0"><div class="chart-head"><span>📈 历史净值走势（共 ${dates.length} 个交易日）</span><span class="muted">最新 ${fmtNav(s.nav)} (${sign}${s.return_pct.toFixed(2)}%)</span></div>${buildNavSvg([{name: s.nickname||s.name, color: s.return_pct>=0?"#34e0a1":"#ff6b81", points: pts}], dates)}</div>`
+    : "";
+  detail.innerHTML = `<div class="detail-head"><div><h2>${s.name}</h2><div class="muted">当前排名：第 ${rank} 名｜状态：${s.status}</div></div><button class="back" type="button" id="btnBack">返回排行榜</button></div><div class="review-box"><div class="muted"><b>最近推演时间：</b>${s.last_review_time||"—"}</div><div class="muted" style="margin-top:6px"><b>推演结果：</b>${s.last_review_result||"—"}</div></div><div class="metrics"><div class="metric"><span>初始净值</span><b>${fmtNav(s.base_nav||1)}</b></div><div class="metric"><span>当前净值</span><b class="${s.return_pct>=0?'green':'red'}">${fmtNav(s.nav)}</b></div><div class="metric"><span>浮动盈亏</span><b class="${s.unrealized_pnl>=0?'green':'red'}">${fmtNav(s.unrealized_pnl||0)}</b></div><div class="metric"><span>总收益率</span><b class="${s.return_pct>=0?'green':'red'}">${sign}${s.return_pct.toFixed(2)}%</b></div><div class="metric"><span>最大回撤</span><b>${(s.max_drawdown_pct||0).toFixed(2)}%</b></div><div class="metric"><span>持仓数量</span><b>${pos} 只</b></div><div class="metric"><span>现金占比</span><b>${Math.round((s.cash_nav||0)*100)}%</b></div><div class="metric"><span>运行天数</span><b>${s.elapsed_days||1} 天</b></div></div>${chartHtml}<div class="position"><div class="name">📦 当前持仓</div>${pos?renderPositions(s):'<div class="empty">暂无持仓，空仓等待买点。</div>'}</div><div class="position"><div class="name">🧾 本策略历史操作与盯盘流水</div>${renderStrategyFeed(s)}</div><div class="rule-block"><div class="rule-sec-title">核心策略逻辑</div><div class="rule-entry">${s.system}</div></div>${renderRules(s)}`;
   document.getElementById("btnBack").addEventListener("click", showList);
 }
 
 function renderAll(){
   sortStrategies();
   renderMeta();
+  renderTopChart();
   renderRank();
   if(activeStrategyId && detailView.style.display !== "none"){
     const idx = strategies.findIndex(x => x.id === activeStrategyId);
@@ -395,6 +484,13 @@ async function syncLatestData(manual){
 }
 
 document.getElementById("btnSyncNow").addEventListener("click", () => syncLatestData(true));
+document.querySelectorAll(".f-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    feedFilter = btn.getAttribute("data-filter") || "all";
+    document.querySelectorAll(".f-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderMeta();
+  });
+});
 renderAll();
 refreshLiveQuotes(false);
 setInterval(() => {
