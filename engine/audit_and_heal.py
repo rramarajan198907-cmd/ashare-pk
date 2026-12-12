@@ -37,7 +37,7 @@ CONTINUOUS_SESSIONS = (
     (dtime(9, 30), dtime(11, 30)),
     (dtime(13, 0), dtime(14, 57)),
 )
-TAIL_STRATEGIES_NICK = {"主线擒龙", "量价波段"}
+TAIL_STRATEGIES_NICK = {"元宝", "豆包", "主线擒龙", "量价波段"}
 PRICE_DIFF_HEAL_PCT = 1.5  # 跨源现价偏差超过 1.5% 触发自动纠偏
 
 

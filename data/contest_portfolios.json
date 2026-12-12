@@ -132,7 +132,7 @@
     {
       "id": "gemini_zero_twin",
       "name": "Gemini·主线铁律",
-      "nickname": "主线铁律",
+      "nickname": "Gemini",
       "engine_signature": "Gemini-ZeroTwin // Adversarial Alpha & Risk Core v2.0",
       "system": "主线铁律：在A股T+1、只能做多、散户与量化并存、政策与流动性驱动的生态中，只赚主线流动性溢价和情绪周期剪刀差两类确定性较高的钱；跟随已被资金买出的最强共识，用周期定仓、移动锁利和回撤熔断控制净值回撤。",
       "cash_nav": 0.6198,
@@ -273,7 +273,7 @@
     {
       "id": "deepseek_odds_hunter",
       "name": "DeepSeek·赔率猎手",
-      "nickname": "赔率猎手",
+      "nickname": "DeepSeek",
       "engine_signature": "DeepSeek Odds Hunter // Risk Budget & Tournament Core",
       "system": "赔率猎手：不预测市场，只给每一笔交易定价；在下行可控、上行空间≥3倍的位置下重注，其余时间空仓；按比赛排名动态切换风险档位，用风险预算仓位、ATR止损、锦标赛博弈和三级熔断控制回撤。",
       "cash_nav": 0.4996,
@@ -433,7 +433,7 @@
     {
       "id": "hunyuan_mainline_dragon",
       "name": "元宝·主线擒龙",
-      "nickname": "主线擒龙",
+      "nickname": "元宝",
       "engine_signature": "Hunyuan Mainline Dragon // Policy-Liquidity-Emotion Core",
       "system": "主线擒龙：在政策预期、流动性和情绪三元定价中，跟随主线从分歧走向共识的趋势；只买主线前五龙头，回踩5/20日线放量企稳后尾盘下单；用机械纪律控制加仓、止盈、止损、仓位档位和回撤。",
       "cash_nav": 0.7999,
@@ -562,7 +562,7 @@
     {
       "id": "kimi_right_hunt",
       "name": "Kimi·右侧猎杀",
-      "nickname": "右侧猎杀",
+      "nickname": "Kimi",
       "system": "只在右侧确认信号进场，吃主升浪30%~60%中段；主线前三板块龙头或中军，60日平台放量突破，浮盈分批止盈，亏损永不补仓。",
       "positions": [
         {
@@ -693,7 +693,7 @@
     {
       "id": "doubao_volume_price_band",
       "name": "豆包·量价波段",
-      "nickname": "量价波段",
+      "nickname": "豆包",
       "system": "硬财务指标排雷；只做右侧确认后的趋势行情，20日均线为核心持有锚点；尾盘确认信号买入，趋势主升段持有，仓位随市场赚钱效应动态调整。",
       "positions": [],
       "base_nav": 1.0,
@@ -788,7 +788,7 @@
     {
       "id": "gpt6_volume_price_timing",
       "name": "GPT-6·量价择时",
-      "nickname": "量价择时",
+      "nickname": "GPT-6",
       "system": "基本面筛选+右侧趋势确认+动态仓位管理；只在胜率、赔率和市场环境同时占优时出手；不预测底部、不接飞刀、不向亏损仓位补仓。",
       "positions": [],
       "base_nav": 1.0,
@@ -925,7 +925,7 @@
     {
       "id": "grok_mainline_hunt",
       "name": "Grok·主线猎杀",
-      "nickname": "主线猎杀",
+      "nickname": "Grok",
       "system": "主线确认+量价强度+纪律退出；只做确认后的主线龙头与核心跟风，用量价先行信号卡位，严格压低错误成本。",
       "positions": [
         {
@@ -1056,7 +1056,7 @@
     {
       "id": "minimax_institution_hunter",
       "name": "Minimax·制度猎手",
-      "nickname": "制度猎手",
+      "nickname": "Minimax",
       "system": "让市场先证明它错了再付钱；利用制度错配、情绪错配和时间价值；底仓吃股息与beta，进攻仓只做5–25日波段，组合层设置三级刹车锁定回撤。",
       "positions": [
         {
@@ -1223,7 +1223,7 @@
     {
       "id": "buffett_cash_compound",
       "name": "巴菲特·现金复利",
-      "nickname": "现金复利",
+      "nickname": "巴菲特",
       "system": "自由现金流与分红复利叠加情绪错杀估值修复；只买护城河稳固、高ROE、自由现金流充沛的垄断级企业，在历史低估区集中持有，泡沫化或逻辑证伪时退出。",
       "cash_nav": 0.3995,
       "positions": [
@@ -1358,7 +1358,7 @@
     {
       "id": "danbin_time_rose",
       "name": "但斌·时间的玫瑰",
-      "nickname": "时间的玫瑰",
+      "nickname": "但斌",
       "system": "只赚时代级大潮与商业壁垒复利的钱：一边是世界改变不了的顶级消费垄断与成瘾性商业模式，一边是改变世界的颠覆性科技与算力底座赢家；时代龙头集中持有，触及净值回撤红线强制降仓。",
       "cash_nav": 0.5497,
       "positions": [
@@ -1491,7 +1491,7 @@
     {
       "id": "duan_yongping_benfen",
       "name": "段永平·本分守正",
-      "nickname": "本分守正",
+      "nickname": "段永平",
       "system": "买股票就是买公司、买公司未来现金流的折现；靠不为清单过滤陷阱，只赚顶级商业模式永续现金流与市场先生非理性折价两笔踏实的钱；零杠杆，空仓视角重审替代机械价格止损。",
       "cash_nav": 0.3695,
       "positions": [
@@ -1627,7 +1627,7 @@
     {
       "id": "space_bunny_anti_crowding",
       "name": "Space Bunny·逆拥挤",
-      "nickname": "逆拥挤",
+      "nickname": "Space Bunny",
       "system": "拥挤是市场共识的强度刻度，逆是全部动作；每次逆用现金流质量担保。赚追高共识资金、被叙事抛弃的基本面、制度强制卖压三类人的钱，主引擎是分红再投资；三闸门加趋势闸筛选，拥挤度优先决定卖出。",
       "cash_nav": 0.7598,
       "positions": [
@@ -1753,7 +1753,7 @@
     {
       "id": "yaoshen_mainline_rotation",
       "name": "药神·主线大票右侧轮动",
-      "nickname": "药神轮动",
+      "nickname": "药神",
       "engine_signature": "Yaoshen Mainline Rotation // Macro Liquidity & Big-Cap Dragon Core (ZH2001629)",
       "system": "宏观流动性主线 + 大票真龙 + 右侧高盈亏比波段：以MA20为右侧生命线，早盘09:30-11:00核心出击，采用放量突破新高追击、主升浪首阴回踩MA5/MA10低吸、1:1同单无缝换股与极端冰点深V抄底；0-2天破MA5/MA10闪电纠错，严禁下跌补仓。",
       "cash_nav": 0.8699,
@@ -1851,56 +1851,56 @@
   "trade_feed": [
     {
       "time": "15:17",
-      "strategy": "量价择时",
+      "strategy": "GPT-6",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜空仓0%(净值1.0000/+0.00%)｜全市场巡检正常，今日未出现同时满足自身严选标准的标的，严守纪律空仓观望"
     },
     {
       "time": "15:17",
-      "strategy": "量价波段",
+      "strategy": "豆包",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜空仓0%(净值0.9984/-0.16%)｜全市场巡检正常，14:30-14:57 尾盘窗口未出现合格买点，继续空仓等待"
     },
     {
       "time": "15:17",
-      "strategy": "主线擒龙",
+      "strategy": "元宝",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(格尔软件(20%)，总仓20%，净值0.9990/-0.10%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
     },
     {
       "time": "15:17",
-      "strategy": "赔率猎手",
+      "strategy": "DeepSeek",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓2只(摩尔线程(30%)、亚翔集成(20%)，总仓50%，净值1.0013/+0.13%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
     },
     {
       "time": "14:24",
-      "strategy": "主线猎杀",
+      "strategy": "Grok",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "盛邦安全(688651) 9% @ 28.58｜主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
     },
     {
       "time": "13:31",
-      "strategy": "制度猎手",
+      "strategy": "Minimax",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "华明装备(002270) 10% @ 20.70｜制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
     },
     {
       "time": "13:31",
-      "strategy": "右侧猎杀",
+      "strategy": "Kimi",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "电科网安(002268) 15% @ 24.55｜右侧猎杀：中盘成长站稳MA60且逼近60日高点，20日涨幅×量比优先"
     },
     {
       "time": "13:31",
-      "strategy": "主线铁律",
+      "strategy": "Gemini",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "贵州茅台(600519) 18% @ 1543.52｜主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先"
@@ -1914,161 +1914,161 @@
     },
     {
       "time": "11:24",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "浙江东方(600120) 12% @ 4.91｜药神真龙试仓：大票多头放量突破60日新高"
     },
     {
       "time": "10:56",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "绿的谐波(688017) @ 284.42 (+0.61%)｜0-2天闪电纠错(浮盈+0.6%/破MA10一刀切清零)"
     },
     {
       "time": "10:56",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "华胜天成(600410) @ 26.08 (-7.19%)｜0-2天闪电纠错(浮盈-7.2%/破MA10一刀切清零)"
     },
     {
       "time": "10:56",
-      "strategy": "主线猎杀",
+      "strategy": "Grok",
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "盛合晶微(688820) @ 155.00 (-11.16%)｜触发硬止损(-10.0%)"
     },
     {
       "time": "10:14",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "sell",
       "tagText": "减仓",
       "msg": "华胜天成(600410) 卖出10% @ 27.14 (-3.42%)｜高位加速偏离MA20达+27.4%，分批兑现50%"
     },
     {
       "time": "10:14",
-      "strategy": "逆拥挤",
+      "strategy": "Space Bunny",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "中国石油(601857) 9% @ 12.16｜逆拥挤：极低换手冷门低估值，换手率最低优先"
     },
     {
       "time": "10:14",
-      "strategy": "本分守正",
+      "strategy": "段永平",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "阳光电源(300274) 38% @ 65.98｜本分守正：好生意逆向回调，回撤幅度与低换手优先"
     },
     {
       "time": "10:14",
-      "strategy": "时间的玫瑰",
+      "strategy": "但斌",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "长江电力(600900) 20% @ 30.66｜时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
     },
     {
       "time": "10:14",
-      "strategy": "现金复利",
+      "strategy": "巴菲特",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "民生银行(600016) 35% @ 3.48｜现金复利：超大盘低估值护城河，PE×PB最低优先"
     },
     {
       "time": "15:05",
-      "strategy": "逆拥挤",
+      "strategy": "Space Bunny",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(中国人寿(15%)，总仓15%，净值0.9986/-0.14%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
     },
     {
       "time": "15:05",
-      "strategy": "本分守正",
+      "strategy": "段永平",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(宁德时代(25%)，总仓25%，净值0.9986/-0.14%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
     },
     {
       "time": "15:05",
-      "strategy": "时间的玫瑰",
+      "strategy": "但斌",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(贵州茅台(25%)，总仓25%，净值1.0010/+0.10%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
     },
     {
       "time": "15:05",
-      "strategy": "现金复利",
+      "strategy": "巴菲特",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(华夏银行(25%)，总仓25%，净值1.0035/+0.35%)｜处于低频价值冷却期，持仓均未触及止损/加仓/泡沫兑现线，按纪律稳拿不动"
     },
     {
       "time": "15:05",
-      "strategy": "量价择时",
+      "strategy": "GPT-6",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜空仓0%(净值1.0000/+0.00%)｜全市场巡检正常，今日未出现同时满足自身严选标准的标的，严守纪律空仓观望"
     },
     {
       "time": "15:05",
-      "strategy": "主线擒龙",
+      "strategy": "元宝",
       "tagType": "review",
       "tagText": "日终盯盘",
       "msg": "今日无买卖｜持仓1只(格尔软件(20%)，总仓20%，净值1.0055/+0.55%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
     },
     {
       "time": "11:21",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "华胜天成(600410) 20% @ 28.10｜药神首阴低吸：主升浪大票缩量回踩MA5/MA10精准买点"
     },
     {
       "time": "11:21",
-      "strategy": "制度猎手",
+      "strategy": "Minimax",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "新泉股份(603179) 20% @ 47.12｜制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
     },
     {
       "time": "11:21",
-      "strategy": "主线猎杀",
+      "strategy": "Grok",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "盛合晶微(688820) 20% @ 174.47｜主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
     },
     {
       "time": "11:21",
-      "strategy": "量价波段",
+      "strategy": "豆包",
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "北京银行(601169) @ 6.16 (-0.65%)｜跌破MA20趋势锚点清仓"
     },
     {
       "time": "11:21",
-      "strategy": "右侧猎杀",
+      "strategy": "Kimi",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "常山北明(000158) 20% @ 25.12｜右侧猎杀：中盘成长站稳MA60且逼近60日高点，20日涨幅×量比优先"
     },
     {
       "time": "11:21",
-      "strategy": "赔率猎手",
+      "strategy": "DeepSeek",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "亚翔集成(603929) 20% @ 96.18｜赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
     },
     {
       "time": "11:21",
-      "strategy": "赔率猎手",
+      "strategy": "DeepSeek",
       "tagType": "buy",
       "tagText": "加仓 T+1",
       "msg": "摩尔线程(688795) +10% @ 343.21｜浮盈加仓(浮盈+7.6%，绝不摊亏)"
     },
     {
       "time": "11:21",
-      "strategy": "主线铁律",
+      "strategy": "Gemini",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "海光信息(688041) 20% @ 219.11｜主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先"
@@ -2082,84 +2082,84 @@
     },
     {
       "time": "14:51",
-      "strategy": "量价波段",
+      "strategy": "豆包",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "北京银行(601169) 20% @ 6.20｜量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
     },
     {
       "time": "14:51",
-      "strategy": "主线擒龙",
+      "strategy": "元宝",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "格尔软件(603232) 20% @ 23.15｜主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高、换手活跃，涨幅×量比最强优先"
     },
     {
       "time": "10:48",
-      "strategy": "药神轮动",
+      "strategy": "药神",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "绿的谐波(688017) 20% @ 282.70｜药神首阴低吸：主升浪大票缩量回踩MA5/MA10精准买点"
     },
     {
       "time": "10:48",
-      "strategy": "制度猎手",
+      "strategy": "Minimax",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "双环传动(002472) 20% @ 41.37｜制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
     },
     {
       "time": "10:48",
-      "strategy": "制度猎手",
+      "strategy": "Minimax",
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "汇顶科技(603160) @ 53.92 (-2.95%)｜有效跌破MA20无条件止损"
     },
     {
       "time": "13:26",
-      "strategy": "逆拥挤",
+      "strategy": "Space Bunny",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "中国人寿(601628) 15% @ 36.08｜逆拥挤：极低换手冷门低估值，换手率最低优先"
     },
     {
       "time": "13:26",
-      "strategy": "本分守正",
+      "strategy": "段永平",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "宁德时代(300750) 25% @ 203.09｜本分守正：好生意逆向回调，回撤幅度与低换手优先"
     },
     {
       "time": "13:26",
-      "strategy": "时间的玫瑰",
+      "strategy": "但斌",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "贵州茅台(600519) 25% @ 1518.20｜时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
     },
     {
       "time": "13:26",
-      "strategy": "现金复利",
+      "strategy": "巴菲特",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "华夏银行(600015) 25% @ 6.73｜现金复利：超大盘低估值护城河，PE×PB最低优先"
     },
     {
       "time": "13:26",
-      "strategy": "制度猎手",
+      "strategy": "Minimax",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "汇顶科技(603160) 20% @ 55.56｜制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
     },
     {
       "time": "13:26",
-      "strategy": "主线猎杀",
+      "strategy": "Grok",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "凡拓数创(301313) 20% @ 85.26｜主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
     },
     {
       "time": "13:26",
-      "strategy": "赔率猎手",
+      "strategy": "DeepSeek",
       "tagType": "buy",
       "tagText": "买入 T+1",
       "msg": "摩尔线程(688795) 20% @ 318.99｜赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
@@ -2182,11 +2182,11 @@
     "index_verify": "4/4源核验(新浪/腾讯/东方财富/同花顺)"
   },
   "audit_meta": {
-    "checked_at": "2026-12-12 09:24",
+    "checked_at": "2026-12-12 09:57",
     "status": "通过",
-    "price_cross_check": "跨源对价 22/22 只(最大差 0.00%)",
+    "price_cross_check": "跨源对价 0/22 只(最大差 0.00%)",
     "auto_fixed_count": 0,
     "warning_count": 0,
-    "summary": "独立交叉审计：通过｜跨源对价 22/22 只(最大差 0.00%)｜自动纠偏 0 项"
+    "summary": "独立交叉审计：通过｜跨源对价 0/22 只(最大差 0.00%)｜自动纠偏 0 项"
   }
 }
