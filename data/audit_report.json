@@ -1,12 +1,16 @@
 {
-  "checked_at": "2026-12-15 14:29",
-  "status": "通过",
-  "price_cross_check": "跨源对价 29/29 只(最大差 0.83%)",
-  "auto_fixed_count": 0,
+  "checked_at": "2026-12-15 14:36",
+  "status": "已自动纠偏",
+  "price_cross_check": "跨源对价 29/29 只(最大差 1.83%)",
+  "auto_fixed_count": 3,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [],
+  "fixes": [
+    "[药神·主线大票右侧轮动] 光洋股份(002708) 跨源价差 1.83%（新浪 30.01 vs 腾讯 30.57），已自动纠偏为 30.57",
+    "[药神·主线大票右侧轮动] 光洋股份(002708) 浮盈对账纠偏(0.0001 -> 0.0031)",
+    "[药神·主线大票右侧轮动] 净值账目纠偏(nav 0.9947 -> 0.9977, ret -0.53% -> -0.23%)"
+  ],
   "warnings": [],
   "criticals": [],
-  "mutated": false
+  "mutated": true
 }
