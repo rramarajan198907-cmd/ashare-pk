@@ -37,6 +37,8 @@ jobs:
           python-version: '3.11'
 
       - name: Run Full A-Share (5000+) Strategy Engine
+        env:
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: |
           HOUR_UTC=$(date -u +%H)
           if [ "$HOUR_UTC" -ge 7 ]; then

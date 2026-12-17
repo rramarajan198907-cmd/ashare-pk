@@ -69,7 +69,8 @@ def fetch_tencent_prices(codes: list[str]) -> dict[str, float]:
                 code = str(parts[2]).strip()
                 px = float(parts[3] or 0)
                 if code and px > 0:
-                    out[code] = round(px, 2)
+                    dec = 3 if code.startswith(("51", "56", "58", "15", "16")) else 2
+                    out[code] = round(px, dec)
     except Exception as e:
         print(f"[AUDIT][WARN] 腾讯独立复核行情拉取失败（跳过跨源对价，继续账目与合规审计）: {e}")
     return out

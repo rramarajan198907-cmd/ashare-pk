@@ -30,8 +30,49 @@ HEADERS = {
     "Referer": "https://finance.sina.com.cn/",
 }
 
-BUY_FEE_RATE = 0.00075   # 佣金0.025% + 滑点0.05%
-SELL_FEE_RATE = 0.00125  # 佣金0.025% + 印花税0.05% + 滑点0.05%
+BUY_FEE_RATE = 0.00075      # 佣金0.025% + 滑点0.05%
+SELL_FEE_RATE = 0.00125     # 股票卖出：佣金0.025% + 印花税0.05% + 滑点0.05%
+ETF_SELL_FEE_RATE = 0.00075 # 场内ETF卖出免印花税：仅佣金0.025% + 滑点0.05%
+
+try:
+    import hithink_adapter as _hithink
+except Exception:
+    _hithink = None
+
+
+def is_etf_code(code: str) -> bool:
+    c = str(code or "").strip()
+    return len(c) == 6 and c.isdigit() and c.startswith(("51", "56", "58", "15", "16"))
+
+
+# 精选 24 只高流动性 A 股场内 ETF 核心池（按风格分类，与个股同台公平参与各策略选股）
+# 分类：dividend(红利低波/银行) / broad(核心宽基) / tech(科技主线高弹性) / cycle_cons(消费医药周期资源)
+CORE_ETF_POOL = (
+    ("510880", "sh510880", "红利ETF", "dividend", 10.0),
+    ("512890", "sh512890", "红利低波ETF", "dividend", 10.0),
+    ("515080", "sh515080", "中证红利ETF", "dividend", 10.0),
+    ("515180", "sh515180", "100红利ETF", "dividend", 10.0),
+    ("512800", "sh512800", "银行ETF", "dividend", 10.0),
+    ("510300", "sh510300", "沪深300ETF", "broad", 10.0),
+    ("510050", "sh510050", "上证50ETF", "broad", 10.0),
+    ("510500", "sh510500", "中证500ETF", "broad", 10.0),
+    ("512100", "sh512100", "中证1000ETF", "broad", 10.0),
+    ("512050", "sh512050", "A500ETF", "broad", 10.0),
+    ("159915", "sz159915", "创业板ETF", "broad", 20.0),
+    ("588000", "sh588000", "科创50ETF", "broad", 20.0),
+    ("512480", "sh512480", "半导体ETF", "tech", 10.0),
+    ("588200", "sh588200", "科创芯片ETF", "tech", 20.0),
+    ("512760", "sh512760", "芯片ETF", "tech", 10.0),
+    ("159819", "sz159819", "人工智能ETF", "tech", 10.0),
+    ("515880", "sh515880", "通信ETF", "tech", 10.0),
+    ("515000", "sh515000", "科技ETF", "tech", 10.0),
+    ("515030", "sh515030", "新能源车ETF", "tech", 10.0),
+    ("512660", "sh512660", "军工ETF", "tech", 10.0),
+    ("159928", "sz159928", "消费ETF", "cycle_cons", 10.0),
+    ("512010", "sh512010", "医药ETF", "cycle_cons", 10.0),
+    ("512400", "sh512400", "有色金属ETF", "cycle_cons", 10.0),
+    ("515220", "sh515220", "煤炭ETF", "cycle_cons", 10.0),
+)
 
 # ---- 行情抓取容错参数（仅影响抓取层，不触碰选股规则/持仓/净值逻辑）----
 MAX_PAGE = 100            # 全A股约 5400 只、每页 100 只，留足余量
@@ -527,6 +568,139 @@ def fetch_market_regime(universe: dict, idx_consensus: dict | None = None) -> di
     }
 
 
+def _fetch_etf_kline_tencent(symbol: str) -> dict | None:
+    """拉取腾讯最近 80 日场内 ETF 前复权 K 线，计算 MA5/10/20/60、ATR14、量比、60日高点与 20 日涨幅。"""
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,80,qfq"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            obj = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        node = (obj.get("data") or {}).get(symbol) or {}
+        bars = node.get("qfqday") or node.get("day") or []
+        closes = [float(b[2]) for b in bars if len(b) > 5 and float(b[2] or 0) > 0]
+        highs = [float(b[3]) for b in bars if len(b) > 5 and float(b[3] or 0) > 0]
+        lows = [float(b[4]) for b in bars if len(b) > 5 and float(b[4] or 0) > 0]
+        vols = [float(b[5]) for b in bars if len(b) > 5]
+        if len(closes) < 25:
+            return None
+
+        def sma(arr, n):
+            sub = arr[-n:] if len(arr) >= n else arr
+            return sum(sub) / len(sub)
+
+        ma5 = sma(closes, 5)
+        ma10 = sma(closes, 10)
+        ma20 = sma(closes, 20)
+        ma60 = sma(closes, 60)
+        vol20 = sma(vols, 20)
+        vol_ratio = (vols[-1] / vol20) if vol20 > 0 else 1.0
+        trs = []
+        for i in range(max(1, len(closes) - 14), len(closes)):
+            tr = max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
+            trs.append(tr)
+        atr14 = sum(trs) / len(trs) if trs else closes[-1] * 0.015
+        high60 = max(closes[-60:]) if len(closes) >= 60 else max(closes)
+        ret20 = (closes[-1] - closes[-20]) / closes[-20] * 100.0 if len(closes) >= 20 else 0.0
+        return {
+            "last_close": round(closes[-1], 3),
+            "bars_count": len(closes),
+            "ma5": round(ma5, 3),
+            "ma10": round(ma10, 3),
+            "ma20": round(ma20, 3),
+            "ma60": round(ma60, 3),
+            "vol_ratio": round(vol_ratio, 2),
+            "atr14": round(atr14, 4),
+            "atr_pct": round(atr14 / closes[-1], 4) if closes[-1] > 0 else 0.015,
+            "high60": round(high60, 3),
+            "ret20": round(ret20, 2),
+        }
+    except Exception as e:
+        print(f"[WARN] ETF {symbol} K线拉取失败: {e}")
+        return None
+
+
+def fetch_core_etf_snapshots() -> dict:
+    """批量拉取 24 只精选场内 ETF 实时行情快照（优先复用同花顺 Financial-API，默认腾讯直连）。"""
+    meta = {c: (sym, alias, cat, lim) for c, sym, alias, cat, lim in CORE_ETF_POOL}
+    syms = [sym for _, sym, _, _, _ in CORE_ETF_POOL]
+    out = {}
+    try:
+        url = "https://qt.gtimg.cn/q=" + ",".join(syms)
+        req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("gbk", errors="ignore")
+        for line in raw.strip().splitlines():
+            if "=" not in line or "~" not in line:
+                continue
+            f = line.split("~")
+            if len(f) <= 38:
+                continue
+            code = str(f[2]).strip()
+            if code not in meta:
+                continue
+            px = float(f[3] or 0)
+            prev = float(f[4] or px)
+            if px <= 0:
+                continue
+            sym, alias, cat, lim = meta[code]
+            chg_pct = float(f[32] or 0)
+            amt_yi = round(float(f[37] or 0) / 10000.0, 2)  # 腾讯字段37为万元
+            turnover = float(f[38] or 0)
+            out[code] = {
+                "code": code,
+                "symbol": sym,
+                "name": alias,
+                "price": round(px, 3),
+                "prev_close": round(prev, 3),
+                "chg_pct": round(chg_pct, 2),
+                "amount_yi": amt_yi,
+                "volume": float(f[36] or 0),
+                "turnover": round(turnover, 2),
+                "per": 0.0,
+                "pb": 0.0,
+                "mktcap_yi": 500.0,
+                "nmc_yi": 500.0,
+                "is_st": False,
+                "is_etf": True,
+                "etf_cat": cat,
+                "limit_pct": lim,
+            }
+    except Exception as e:
+        print(f"[WARN] 场内ETF实时快照拉取失败: {e}")
+
+    # 若配置了同花顺官方 Financial-API Key，则优先用同花顺官方实时价覆盖校验
+    if _hithink and _hithink.is_configured() and out:
+        ht = _hithink.fetch_prices_snapshot(list(out.keys()))
+        if ht:
+            for c, v in ht.items():
+                if c in out and v.get("price", 0) > 0:
+                    out[c]["price"] = v["price"]
+            print(f"[INFO] 已通过同花顺官方 Financial-API 核验 {len(ht)} 只场内ETF实时价格")
+    print(f"[INFO] 成功拉取精选场内ETF实时快照：{len(out)}/{len(CORE_ETF_POOL)} 只")
+    return out
+
+
+def enrich_etf_candidates(etf_snaps: dict) -> dict:
+    """4 线程并发拉取精选场内 ETF 的 80 日 K 线指标，并入统一候选池。"""
+    if not etf_snaps:
+        return {}
+    enriched = {}
+
+    def _work(item):
+        code, stk = item
+        ind = _fetch_etf_kline_tencent(stk["symbol"])
+        if not ind:
+            return None
+        return code, {**stk, **ind}
+
+    with ThreadPoolExecutor(max_workers=KLINE_CONCURRENCY) as pool:
+        for res in pool.map(_work, etf_snaps.items()):
+            if res:
+                enriched[res[0]] = res[1]
+    print(f"[INFO] 已完成 {len(enriched)}/{len(etf_snaps)} 只精选场内ETF的80日K线均线与ATR计算")
+    return enriched
+
+
 def enrich_candidates(universe: dict, held_codes: set) -> dict:
     """6 个独立初筛桶 + 4 线程并发拉取 80 日 K 线（每桶 40-45 只）
 
@@ -538,7 +712,7 @@ def enrich_candidates(universe: dict, held_codes: set) -> dict:
     桶6 低换手冷门价值前40 —— 换手≤1.2%、成交额0.8-8亿、PE 3-20、市值≥60亿
     """
     t0 = time.time()
-    allstk = [v for v in universe.values() if v["price"] > 0]
+    allstk = [v for v in universe.values() if v["price"] > 0 and not v.get("is_etf")]
     base_clean = [
         s for s in allstk
         if not s["is_st"] and s["amount_yi"] >= 3.0 and s["mktcap_yi"] >= 50.0 and s["price"] >= 3.0
@@ -597,7 +771,7 @@ def enrich_candidates(universe: dict, held_codes: set) -> dict:
     )[:40]
 
     buckets = [b1, b2, b3, b4, b5, b6]
-    target_codes = set(held_codes)
+    target_codes = {c for c in held_codes if not is_etf_code(c)}
     for grp in buckets:
         for s in grp:
             target_codes.add(s["code"])
@@ -713,7 +887,8 @@ def sell_position(s: dict, idx: int, fraction: float, reason: str, is_rotate: bo
     if sell_w <= 0.0001:
         return False
     proceeds = sell_w * (cur / p["cost"])
-    fee = proceeds * SELL_FEE_RATE
+    fee_rate = ETF_SELL_FEE_RATE if is_etf_code(p["code"]) else SELL_FEE_RATE
+    fee = proceeds * fee_rate
     s["cash_nav"] = round(s["cash_nav"] + proceeds - fee, 4)
     s["realized_pnl"] = round(s.get("realized_pnl", 0) + (proceeds - sell_w - fee), 4)
     ret_pct = (cur - p["cost"]) / p["cost"] * 100
@@ -744,7 +919,7 @@ def recalc_strategy(s: dict, universe: dict, enriched: dict, today: str, is_clos
     for p in s["positions"]:
         stk = enriched.get(p["code"]) or universe.get(p["code"])
         cur = stk["price"] if stk else float(p["current"])
-        p["current"] = round(cur, 2)
+        p["current"] = round(cur, 3 if is_etf_code(p["code"]) else 2)
         p["peak_price"] = max(p.get("peak_price", cur), cur)
         w = float(p.get("weight", 0.2))
         pnl = w * (cur - p["cost"]) / p["cost"]
@@ -1478,19 +1653,21 @@ def run_strategy_rules(
         strategy_tag = ""
 
         if sid == "right_trend_main":
-            # 潮信红利·右侧趋势：PE4-16、市值≥200亿、站稳MA20与MA60、低波动
+            # 潮信红利·右侧趋势：低估大市值个股 OR 红利低波场内ETF，站稳MA20与MA60、低波动
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and 4.0 <= x["per"] <= 16.0
-                and x["mktcap_yi"] >= 200.0
                 and x["price"] > x["ma20"] and x["price"] > x["ma60"]
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") == "dividend")
+                    or (not x.get("is_etf") and 4.0 <= x["per"] <= 16.0 and x["mktcap_yi"] >= 200.0)
+                )
             ]
-            cands.sort(key=lambda x: (x["atr_pct"], x["per"]))
-            reason = "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先"
+            cands.sort(key=lambda x: (x["atr_pct"], 8.0 if x.get("is_etf") else x["per"]))
+            reason = "红利右侧趋势：低估大市值/红利ETF站稳MA20/MA60，ATR最低优先"
 
         elif sid == "gemini_zero_twin":
-            # Gemini·主线铁律：大成交额中军（≥15亿）、站稳MA5/MA20/MA60且MA5>MA10>MA20、涨幅0%-5.5%
+            # Gemini·主线铁律：大成交额中军个股 OR 高成交额宽基/科技主线ETF（≥15亿）
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -1500,12 +1677,13 @@ def run_strategy_rules(
                 and x["price"] > x["ma60"]
                 and x["ma5"] > x["ma10"] > x["ma20"]
                 and 0.0 <= x["chg_pct"] <= 5.5
+                and (not x.get("is_etf") or x.get("etf_cat") in ("broad", "tech"))
             ]
             cands.sort(key=lambda x: -x["amount_yi"])
-            reason = "主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先"
+            reason = "主线铁律：站稳MA5/20/60且多头排列、涨幅0-5.5%，成交额最大优先(含主线ETF)"
 
         elif sid == "deepseek_odds_hunter":
-            # DeepSeek·赔率猎手：距60日高点回撤≥8%但站回MA5、ret20≤6%、量比≥1.05，按回撤赔率降序
+            # DeepSeek·赔率猎手：距60日高点回撤≥8%但站回MA5、ret20≤6%、量比≥1.05（个股与场内ETF同台）
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -1515,36 +1693,42 @@ def run_strategy_rules(
                 and x["vol_ratio"] >= 1.05
             ]
             cands.sort(key=lambda x: (-(x["high60"] / x["price"]), x["atr_pct"]))
-            reason = "赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先"
+            reason = "赔率猎手：距60日高点回撤≥8%且站回MA5、量比≥1.05，回撤赔率最高优先(含ETF)"
 
         elif sid == "hunyuan_mainline_dragon":
-            # 元宝·主线擒龙（仅14:30-14:57尾盘开仓）：领涨龙头，涨幅3%-8.8%、接近60日新高、换手率≥3%
+            # 元宝·主线擒龙（仅14:20-14:57尾盘开仓）：领涨龙头个股 OR 领涨科技/周期行业ETF
             cands = [
                 x for x in pool
                 if x["code"] not in held
                 and 3.0 <= x["chg_pct"] <= 8.8
                 and x["price"] >= x["high60"] * 0.95
                 and x["price"] > x["ma60"]
-                and x["turnover"] >= 3.0
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("tech", "cycle_cons") and x["amount_yi"] >= 5.0)
+                    or (not x.get("is_etf") and x["turnover"] >= 3.0)
+                )
             ]
             cands.sort(key=lambda x: -(x["chg_pct"] * x["vol_ratio"]))
-            reason = "主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高、换手活跃，涨幅×量比最强优先"
+            reason = "主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高，涨幅×量比最强优先(含行业ETF)"
 
         elif sid == "kimi_right_hunt":
-            # Kimi·右侧猎杀：中盘成长突破，市值80-600亿、站稳MA60且MA20>MA60、接近60日新高
+            # Kimi·右侧猎杀：中盘成长突破个股 OR 科技/宽基突破ETF
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and 80.0 <= x["mktcap_yi"] <= 600.0
                 and x["price"] > x["ma60"]
                 and x["ma20"] > x["ma60"]
                 and x["price"] >= x["high60"] * 0.93
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("tech", "broad") and x["amount_yi"] >= 5.0)
+                    or (not x.get("is_etf") and 80.0 <= x["mktcap_yi"] <= 600.0)
+                )
             ]
             cands.sort(key=lambda x: -(x["ret20"] * x["vol_ratio"]))
-            reason = "右侧猎杀：中盘成长站稳MA60且逼近60日高点，20日涨幅×量比优先"
+            reason = "右侧猎杀：站稳MA60且逼近60日高点，20日涨幅×量比优先(含主线ETF)"
 
         elif sid == "doubao_volume_price_band":
-            # 豆包·量价波段（仅14:30-14:57尾盘开仓）：多头趋势缩量回踩MA20（±3.5%内、量比0.45-1.10）
+            # 豆包·量价波段（仅14:20-14:57尾盘开仓）：多头趋势缩量回踩MA20（个股与场内ETF同台）
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -1555,10 +1739,10 @@ def run_strategy_rules(
                 and -2.5 <= x["chg_pct"] <= 1.8
             ]
             cands.sort(key=lambda x: abs(x["price"] / x["ma20"] - 1.0))
-            reason = "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
+            reason = "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先(含ETF)"
 
         elif sid == "gpt6_volume_price_timing":
-            # GPT-6·量价择时：放量启动（量比≥1.8）、刚站上MA20上方0%-4.5%、站稳MA60、非近次新(bars≥60)
+            # GPT-6·量价择时：放量启动（量比≥1.8）、刚站上MA20上方0%-4.5%、站稳MA60（个股与ETF同台）
             cands = [
                 x for x in pool
                 if x["code"] not in held
@@ -1570,87 +1754,116 @@ def run_strategy_rules(
                 and x["ret20"] <= 12.0
             ]
             cands.sort(key=lambda x: -x["vol_ratio"])
-            reason = "量价择时：站稳MA60且放量刚站上MA20(0~4.5%)，量比最大优先"
+            reason = "量价择时：站稳MA60且放量刚站上MA20(0~4.5%)，量比最大优先(含ETF)"
 
         elif sid == "grok_mainline_hunt":
-            # Grok·主线猎杀：专攻双创高弹性（300/301/688）、成交额≥3亿、站稳MA20，按换手率×涨幅降序
+            # Grok·主线猎杀：专攻双创高弹性个股（300/301/688）OR 双创/科技高弹性ETF
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["code"].startswith(("300", "301", "688"))
                 and x["amount_yi"] >= 3.0
                 and x["price"] > x["ma20"]
+                and (
+                    (x.get("is_etf") and (x["code"].startswith("588") or x["code"] == "159915" or x.get("etf_cat") == "tech"))
+                    or (not x.get("is_etf") and x["code"].startswith(("300", "301", "688")))
+                )
             ]
-            cands.sort(key=lambda x: -(x["turnover"] * x["chg_pct"]))
-            reason = "主线猎杀：双创高弹性站稳MA20，换手×涨幅最强优先"
+            cands.sort(key=lambda x: -(max(x["turnover"], 1.5 if x.get("is_etf") else 0.0) * x["chg_pct"]))
+            reason = "主线猎杀：双创/科技高弹性站稳MA20，换手×涨幅最强优先(含双创ETF)"
 
         elif sid == "minimax_institution_hunter":
-            # Minimax·制度猎手：机构控盘慢牛，市值150-1200亿、PE10-35、换手1.0%-3.5%、收盘>MA20>MA60
+            # Minimax·制度猎手：机构控盘慢牛个股 OR 原版指定底仓红利/宽基ETF（收盘>MA20>MA60）
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and 150.0 <= x["mktcap_yi"] <= 1200.0
-                and 10.0 <= x["per"] <= 35.0
-                and 1.0 <= x["turnover"] <= 3.5
                 and x["price"] > x["ma20"]
                 and x["ma20"] > x["ma60"]
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("dividend", "broad"))
+                    or (
+                        not x.get("is_etf")
+                        and 150.0 <= x["mktcap_yi"] <= 1200.0
+                        and 10.0 <= x["per"] <= 35.0
+                        and 1.0 <= x["turnover"] <= 3.5
+                    )
+                )
             ]
             cands.sort(key=lambda x: (x["atr_pct"], -x["ret20"]))
-            reason = "制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先"
+            reason = "制度猎手：机构慢牛/红利宽基ETF(收盘>MA20>MA60)，低波动与稳健涨幅优先"
 
         elif sid == "buffett_cash_compound":
-            # 巴菲特·现金复利：超大盘护城河，市值≥800亿、PE4-14、PB≤2.2、换手≤1.5%，按PE×PB升序
+            # 巴菲特·现金复利：超大盘护城河个股 OR 红利/沪深300/上证50核心宽基ETF
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["mktcap_yi"] >= 800.0
-                and 4.0 <= x["per"] <= 14.0
-                and 0 < x["pb"] <= 2.2
-                and x["turnover"] <= 1.5
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("dividend", "broad") and x["amount_yi"] >= 3.0)
+                    or (
+                        not x.get("is_etf")
+                        and x["mktcap_yi"] >= 800.0
+                        and 4.0 <= x["per"] <= 14.0
+                        and 0 < x["pb"] <= 2.2
+                        and x["turnover"] <= 1.5
+                    )
+                )
             ]
-            cands.sort(key=lambda x: x["per"] * x["pb"])
-            reason = "现金复利：超大盘低估值护城河，PE×PB最低优先"
+            cands.sort(key=lambda x: (10.0 if x.get("is_etf") else x["per"] * x["pb"], x["atr_pct"]))
+            reason = "现金复利：超大盘护城河/红利宽基ETF，低估稳健优先"
 
         elif sid == "danbin_time_rose":
-            # 但斌·时间的玫瑰：核心成长白马，市值≥400亿、PE16-55、站稳MA60，按市值×成交额降序
+            # 但斌·时间的玫瑰：核心成长白马个股 OR 高成交核心宽基/科技消费龙头ETF（站稳MA60）
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["mktcap_yi"] >= 400.0
-                and 16.0 <= x["per"] <= 55.0
                 and x["price"] > x["ma60"]
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("broad", "tech", "cycle_cons") and x["amount_yi"] >= 10.0)
+                    or (not x.get("is_etf") and x["mktcap_yi"] >= 400.0 and 16.0 <= x["per"] <= 55.0)
+                )
             ]
             cands.sort(key=lambda x: -(x["mktcap_yi"] * x["amount_yi"]))
-            reason = "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先"
+            reason = "时间的玫瑰：核心白马/龙头宽基科技ETF站稳MA60，规模×流动性优先"
 
         elif sid == "duan_yongping_benfen":
-            # 段永平·本分守正：好生意逆向回调，市值≥300亿、PE8-22、PB1.2-4.0、ret20≤2.5%，按回调幅度与低换手排序
+            # 段永平·本分守正：好生意逆向回调个股 OR 消费/医药/核心宽基ETF逆向回调
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["mktcap_yi"] >= 300.0
-                and 8.0 <= x["per"] <= 22.0
-                and 1.2 <= x["pb"] <= 4.0
                 and x["ret20"] <= 2.5
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("broad", "cycle_cons") and x["amount_yi"] >= 3.0)
+                    or (
+                        not x.get("is_etf")
+                        and x["mktcap_yi"] >= 300.0
+                        and 8.0 <= x["per"] <= 22.0
+                        and 1.2 <= x["pb"] <= 4.0
+                    )
+                )
             ]
             cands.sort(key=lambda x: (x["ret20"], x["turnover"]))
-            reason = "本分守正：好生意逆向回调，回撤幅度与低换手优先"
+            reason = "本分守正：好生意/核心消费宽基ETF逆向回调，回撤幅度与低换手优先"
 
         elif sid == "space_bunny_anti_crowding":
-            # Space Bunny·逆拥挤：全市场极低拥挤冷门，换手≤0.8%、成交0.8-8亿、PE4-15、PB≤1.8，按换手率升序
+            # Space Bunny·逆拥挤：极低拥挤冷门个股 OR 原版首选红利低波/红利价值/有色ETF
             cands = [
                 x for x in pool
                 if x["code"] not in held
-                and 0 < x["turnover"] <= 0.8
-                and 0.8 <= x["amount_yi"] <= 8.0
-                and 4.0 <= x["per"] <= 15.0
-                and 0 < x["pb"] <= 1.8
+                and (
+                    (x.get("is_etf") and x.get("etf_cat") in ("dividend", "cycle_cons") and x["turnover"] <= 1.5)
+                    or (
+                        not x.get("is_etf")
+                        and 0 < x["turnover"] <= 0.8
+                        and 0.8 <= x["amount_yi"] <= 8.0
+                        and 4.0 <= x["per"] <= 15.0
+                        and 0 < x["pb"] <= 1.8
+                    )
+                )
             ]
-            cands.sort(key=lambda x: x["turnover"])
-            reason = "逆拥挤：极低换手冷门低估值，换手率最低优先"
+            cands.sort(key=lambda x: (x["turnover"] if x["turnover"] > 0 else 0.5, x["atr_pct"]))
+            reason = "逆拥挤：极低换手冷门/红利低波ETF，低拥挤优先"
 
         elif sid == "yaoshen_mainline_rotation":
-            # 药神·主线大票右侧轮动：三大实盘量化战法按盘面自动切换
+            # 药神·主线大票右侧轮动：中大市值真龙个股 OR 高流动性科技/宽基/周期主线ETF（≥8亿）
             in_morning_core = dtime(9, 30) <= now.time() <= dtime(11, 0)
             is_extreme_panic = (
                 regime_info.get("regime") == "defensive"
@@ -1660,7 +1873,6 @@ def run_strategy_rules(
             breakout_cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["mktcap_yi"] >= 150.0
                 and x["amount_yi"] >= 8.0
                 and x["ma20"] > 0
                 and x["price"] > x["ma20"]
@@ -1668,7 +1880,8 @@ def run_strategy_rules(
                 and x["ma5"] > x["ma10"] > x["ma20"]
                 and x["vol_ratio"] >= 1.3
                 and x["price"] >= x["high60"] * 0.96
-                and x["chg_pct"] >= 3.0
+                and x["chg_pct"] >= (2.0 if x.get("is_etf") else 3.0)
+                and (x.get("is_etf") or x["mktcap_yi"] >= 150.0)
             ]
             breakout_cands.sort(key=lambda x: -(x["amount_yi"] * x["vol_ratio"]))
 
@@ -1681,7 +1894,6 @@ def run_strategy_rules(
             pullback_cands = [
                 x for x in pool
                 if x["code"] not in held
-                and x["mktcap_yi"] >= 150.0
                 and x["amount_yi"] >= 6.0
                 and x["ma20"] > 0
                 and x["price"] <= x["ma20"] * 1.25
@@ -1690,6 +1902,7 @@ def run_strategy_rules(
                 and -4.5 <= x["chg_pct"] <= -0.5
                 and x["vol_ratio"] <= 1.15
                 and _ys_pullback_dev(x) <= 0.025
+                and (x.get("is_etf") or x["mktcap_yi"] >= 150.0)
             ]
             pullback_cands.sort(key=lambda x: (_ys_pullback_dev(x), -x["amount_yi"]))
 
@@ -1699,30 +1912,30 @@ def run_strategy_rules(
                 panic_cands = [
                     x for x in pool
                     if x["code"] not in held
-                    and x["mktcap_yi"] >= 200.0
                     and x["amount_yi"] >= 5.0
                     and x["high60"] > 0 and x["ma20"] > 0
                     and 0.70 <= (x["price"] / x["high60"]) <= 0.85
                     and -0.20 <= (x["price"] / x["ma20"] - 1.0) <= -0.10
                     and x["vol_ratio"] >= 2.0
+                    and (x.get("is_etf") or x["mktcap_yi"] >= 200.0)
                 ]
                 panic_cands.sort(key=lambda x: -x["vol_ratio"])
 
             if is_extreme_panic and panic_cands:
                 cands = panic_cands
-                reason = "药神冰点深V抄底：流动性恐慌日优质大票放量承接"
+                reason = "药神冰点深V抄底：流动性恐慌日优质大票/ETF放量承接"
                 strategy_tag = "panic"
             elif in_morning_core and breakout_cands:
                 cands = breakout_cands
-                reason = "药神主引擎(早盘突破)：大票真龙多头放量突破60日新高"
+                reason = "药神主引擎(早盘突破)：大票真龙/主线ETF多头放量突破60日新高"
                 strategy_tag = "breakout"
             elif pullback_cands:
                 cands = pullback_cands
-                reason = "药神首阴低吸：主升浪大票缩量回踩MA5/MA10精准买点"
+                reason = "药神首阴低吸：主升浪大票/ETF缩量回踩MA5/MA10精准买点"
                 strategy_tag = "pullback"
             elif breakout_cands and not s["positions"]:
                 cands = breakout_cands
-                reason = "药神真龙试仓：大票多头放量突破60日新高"
+                reason = "药神真龙试仓：大票/主线ETF多头放量突破60日新高"
                 strategy_tag = "breakout"
 
         if cands:
@@ -1840,6 +2053,8 @@ def main():
     if len(universe) < 1000:
         print(f"[ERROR] 全A股拉取数量异常({len(universe)})，中止本轮更新以保证数据准确。")
         sys.exit(1)
+    etf_snaps = fetch_core_etf_snapshots()
+    universe.update(etf_snaps)
 
     # 法定节假日与大盘点位四源交叉核验（新浪/腾讯/同花顺/东方财富）
     idx_consensus = fetch_multi_source_index_consensus()
@@ -1878,6 +2093,7 @@ def main():
         regime_info = fetch_market_regime(universe, idx_consensus)
         held_codes = {p["code"] for s in data["strategies"] for p in s.get("positions", [])}
         enriched = enrich_candidates(universe, held_codes)
+        enriched.update(enrich_etf_candidates(etf_snaps))
     else:
         regime_info = {
             "regime": "neutral",
@@ -1901,13 +2117,16 @@ def main():
 
     if trade_day_confirmed:
         data["last_trade_date"] = today
+    hithink_status = "同花顺官方API已接入" if (_hithink and _hithink.is_configured()) else "四源公开行情(已预置同花顺API接口)"
     data["market_meta"] = {
         "universe_size": len(universe),
+        "etf_pool_size": len(etf_snaps),
         "enriched_count": len(enriched),
         "updated_at": f"{today} {now_str}",
         "mode": phase,
         "regime": regime_info.get("regime_label", ""),
         "index_verify": idx_consensus.get("source_summary", ""),
+        "data_engine": hithink_status,
     }
 
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

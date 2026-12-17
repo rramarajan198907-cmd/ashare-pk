@@ -96,7 +96,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
     <div class="masthead">
       <div>
         <h1>A股策略实时组合PK排行榜</h1>
-        <div class="sub" id="subTitle">全市场 A 股自由选股（5000+ 实时扫描）｜严格遵守 A 股 T+1｜初始净值 1.0000</div>
+        <div class="sub" id="subTitle">全市场 A 股 + 场内 ETF 自由选股（5000+ 实时扫描）｜严格遵守 A 股 T+1｜ETF 免印花税｜初始净值 1.0000</div>
       </div>
     </div>
     <div id="modeBadge" class="badge">全A股云端定时推演｜严格 T+1</div>
@@ -133,7 +133,7 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;line-height:1.8;text-alig
   <footer>
     <div id="refreshStatus">数据由云端全A股引擎定时同步</div>
     <div id="auditStatus" style="margin-top:4px;color:var(--green)">🛡️ 独立交叉审计待命</div>
-    <div style="margin-top:6px">严格遵守 A 股 T+1 制度与交易成本（佣金万2.5 + 印花税0.05% + 滑点0.05%）；纸面模拟，不构成投资建议。</div>
+    <div style="margin-top:6px">严格遵守 A 股 T+1 制度与交易成本（股票佣金万2.5 + 卖出印花税0.05% + 滑点0.05%；场内ETF免印花税）；纸面模拟，不构成投资建议。</div>
   </footer>
 </div>
 <script>
@@ -154,6 +154,11 @@ function sortStrategies(){
 sortStrategies();
 function fmtNav(v){ return (+v).toFixed(4); }
 function fmtClock(d){ return d.toTimeString().slice(0,8); }
+function isEtfCode(code){
+  const c = String(code || "").trim();
+  return c.length === 6 && /^(51|56|58|15|16)/.test(c);
+}
+function fmtPrice(v, code){ return (+v).toFixed(isEtfCode(code) ? 3 : 2); }
 function toTencentSym(code){
   const c = String(code || "").trim();
   if(c.startsWith("6") || c.startsWith("5")) return "sh" + c;
@@ -285,7 +290,8 @@ function renderRank(){
           const spct = cost > 0 ? ((cur - cost) / cost * 100) : 0;
           const sSign = spct > 0 ? "+" : "";
           const sCls = spct >= 0 ? "green" : "red";
-          return `<span class="meta-pill stock">${p.name} ${p.code} <b>${wpct}%</b> <em class="${sCls}">(${sSign}${spct.toFixed(1)}%)</em></span>`;
+          const etfMark = isEtfCode(p.code) ? `<em style="color:#7dd3fc">ETF</em>` : "";
+          return `<span class="meta-pill stock">${etfMark}${p.name} ${p.code} <b>${wpct}%</b> <em class="${sCls}">(${sSign}${spct.toFixed(1)}%)</em></span>`;
         }).join("")
       : "";
     row.innerHTML = `<div class="rank">${i+1}</div><div><div class="name">${s.name}</div><div class="meta-row"><span class="meta-pill">已运行 ${s.elapsed_days||1} 天</span>${capPill}${posPills}</div></div><div class="nav"><span class="nav-num ${cls}">${fmtNav(s.nav)}</span><span class="ret-pill ${pillCls}">${sign}${s.return_pct.toFixed(2)}%</span></div>`;
@@ -315,7 +321,8 @@ function renderPositions(s){
     const lockedPct = Math.round((p.locked_weight||0)*100);
     const sellPct = Math.round((p.sellable_weight||0)*100);
     const t1Tag = lockedPct > 0 ? `<span class="t1-pill">T+1锁定 ${lockedPct}%（明日可卖）</span>` : `<span class="tag" style="color:var(--green)">今日可卖</span>`;
-    return `<div class="pos-item"><div class="watch-top"><div><div class="name" style="font-size:15px">${p.name} ${p.code} ${t1Tag}</div><div class="code">成本 ${(+p.cost).toFixed(2)}｜现价 ${(+p.current).toFixed(2)}｜仓位 ${Math.round((p.weight||0)*100)}%（可用${sellPct}%/锁定${lockedPct}%）｜股数 ${p.shares}</div></div><div class="${cls}" style="font-weight:800">${sign}${fmtNav(pnl)} (${sign}${pct.toFixed(2)}%)</div></div><div class="lines"><span>理由：${p.reason||"-"}</span><span>${p.ma20||"-"}</span><span>${p.ma60||"-"}</span>${p.pending_sell_reason?`<span class="gold">⏳ 隔夜挂单：${p.pending_sell_reason}</span>`:""}</div></div>`;
+    const etfBadge = isEtfCode(p.code) ? `<span class="tag" style="color:#7dd3fc;border-color:rgba(125,211,252,.4)">场内ETF·免印花税</span>` : "";
+    return `<div class="pos-item"><div class="watch-top"><div><div class="name" style="font-size:15px">${p.name} ${p.code} ${etfBadge} ${t1Tag}</div><div class="code">成本 ${fmtPrice(p.cost, p.code)}｜现价 ${fmtPrice(p.current, p.code)}｜仓位 ${Math.round((p.weight||0)*100)}%（可用${sellPct}%/锁定${lockedPct}%）｜股数 ${p.shares}</div></div><div class="${cls}" style="font-weight:800">${sign}${fmtNav(pnl)} (${sign}${pct.toFixed(2)}%)</div></div><div class="lines"><span>理由：${p.reason||"-"}</span><span>${p.ma20||"-"}</span><span>${p.ma60||"-"}</span>${p.pending_sell_reason?`<span class="gold">⏳ 隔夜挂单：${p.pending_sell_reason}</span>`:""}</div></div>`;
   }).join("");
 }
 
@@ -377,7 +384,7 @@ function loadTencentQuotes(codes){
         if(typeof raw === "string" && raw.includes("~")){
           const parts = raw.split("~");
           const px = parseFloat(parts[3]);
-          if(Number.isFinite(px) && px > 0) quotes[code] = +px.toFixed(2);
+          if(Number.isFinite(px) && px > 0) quotes[code] = +px.toFixed(isEtfCode(code) ? 3 : 2);
         }
       });
       cleanup();
