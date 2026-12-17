@@ -279,25 +279,25 @@
       text-overflow: ellipsis;
     }
 
-    /* 中栏垂直四段：净值看板 + K线主图 + 三列清晰买卖终端 + 持仓流水 */
+    /* 中栏垂直四段：净值看板 + 超大K线主图 + 极简红买绿卖双列终端 + 持仓流水 */
     .center-col {
       display: grid;
-      grid-template-rows: auto minmax(205px, 38%) minmax(205px, 31%) minmax(160px, 31%);
+      grid-template-rows: auto minmax(300px, 49%) minmax(185px, 26%) minmax(145px, 25%);
       gap: 6px;
       min-height: 0;
       overflow: hidden;
     }
 
-    /* 独立买卖三列区：五档盘口 + 红色买入专卡 + 绿色卖出专卡 */
+    /* 独立买卖双列区：红色买入专卡 + 绿色卖出专卡（已移除五档盘口） */
     .trade-3col {
       display: grid;
-      grid-template-columns: 210px 1fr 1fr;
+      grid-template-columns: 1fr 1fr;
       overflow: hidden;
     }
 
     @media (max-width: 1460px) {
       .trade-3col {
-        grid-template-columns: 180px 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
       }
     }
 
@@ -941,17 +941,24 @@
         font-size: 16px;
       }
 
-      #main-chart-wrap,
-      #main-chart,
-      #chart-container {
-        min-height: 250px !important;
-        height: 250px !important;
+      #chart-stage,
+      #chart-echarts,
+      #chart-fallback {
+        min-height: 360px !important;
+        height: 360px !important;
       }
 
       .trade-3col {
         grid-template-columns: 1fr !important;
         overflow: visible !important;
-        gap: 8px;
+        gap: 10px;
+      }
+
+      .trade-buy-box,
+      .trade-sell-box {
+        border-right: none !important;
+        padding: 10px !important;
+        gap: 8px !important;
       }
 
       .btn {
@@ -1327,19 +1334,10 @@
           <div class="panel-head" style="padding:4px 8px;flex-wrap:wrap;">
             <div class="flex-row" style="gap:6px;min-width:0;">
               <span id="cur-stock-name" style="font-size:15px;font-weight:800;">贵州茅台</span>
-              <span id="cur-stock-code" class="mono muted">600519</span>
-              <span id="cur-stock-board" class="badge badge-blue">主板 ±10%</span>
-              <span id="cur-stock-industry" class="badge badge-gray">消费白马</span>
-              <span id="cur-stock-capstyle" class="badge badge-gold" title="该股日常主导资金风格">💼公募抱团</span>
-              <span id="cur-stock-price" class="mono fw-b" style="font-size:16px;margin-left:4px;">35.50</span>
-              <span id="cur-stock-chg" class="mono fw-b">+0.00%</span>
+              <span id="cur-stock-code" class="mono muted" style="font-size:12px;">600519</span>
+              <span id="cur-stock-price" class="mono fw-b" style="font-size:19px;margin-left:6px;">35.50</span>
+              <span id="cur-stock-chg" class="mono fw-b" style="font-size:13.5px;">+0.00%</span>
               <span id="cur-stock-held-pill" class="badge badge-gold" style="display:none;">⭐已持仓</span>
-              <span id="cur-stock-hype" class="badge badge-red" style="display:none;">🔥吹票拉升中</span>
-              <span id="cur-stock-lhb" class="badge badge-gold"
-                style="display:none;cursor:pointer;border:1px solid var(--gold);" onclick="UI.openLhbForSelected()"
-                title="点击查看该股今日龙虎榜买卖五席位明细">🐲 今日龙虎榜</span>
-              <span id="cur-stock-force" class="badge badge-blue" style="display:none;cursor:pointer;"
-                onclick="UI.openLhbModal('forces')" title="点击查看四大主力阵营今日盘面运作">🏛 主力活跃</span>
             </div>
             <div class="flex-row" style="gap:7px;flex-wrap:wrap;">
               <label class="flex-row" style="gap:2px;font-size:11px;cursor:pointer;">
@@ -1355,63 +1353,25 @@
                 <span style="color:#f59e0b;font-weight:700;">MA20</span>
               </label>
               <label class="flex-row" style="gap:2px;font-size:11px;cursor:pointer;">
-                <input type="checkbox" id="chk-ma60" checked onchange="UI.renderChart()" />
+                <input type="checkbox" id="chk-ma60" onchange="UI.renderChart()" />
                 <span style="color:#8b5cf6;font-weight:700;">MA60</span>
               </label>
-              <span id="cur-ma-signal" class="flex-row" style="gap:3px;"></span>
             </div>
           </div>
 
-          <div
-            style="display:flex;align-items:center;justify-content:space-between;padding:2px 8px;background:var(--bg-panel-alt);border-bottom:1px solid var(--border-soft);font-size:11px;gap:8px;flex-shrink:0;">
-            <div class="mono flex-row" style="gap:9px;flex-wrap:wrap;">
-              <span>今开 <b id="q-open">--</b></span>
-              <span>最高 <b id="q-high">--</b></span>
-              <span>最低 <b id="q-low">--</b></span>
-              <span>昨收 <b id="q-prev">--</b></span>
-              <span>成交 <b id="q-vol">--</b></span>
-              <span>PE <b id="q-pe">--</b></span>
-              <span>PB <b id="q-pb">--</b></span>
-              <span>股息 <b id="q-div" style="color:var(--gold);">--</b></span>
-              <span>上市 <b id="q-ipo" class="muted">--</b></span>
-              <span id="q-ma-vals" style="margin-left:2px;"></span>
-            </div>
-          </div>
-          <div id="q-fundamental" class="ellipsis"
-            style="padding:2px 8px;font-size:11px;background:var(--bg-card);border-bottom:1px solid var(--border-soft);color:var(--text-muted);flex-shrink:0;"
-            title="">
-            📄 基本面信息：--
-          </div>
-
-          <div style="flex:1;min-height:0;position:relative;background:var(--bg-card);">
+          <div id="chart-stage" style="flex:1;min-height:260px;position:relative;background:var(--bg-card);">
             <div id="chart-echarts" style="width:100%;height:100%;"></div>
             <canvas id="chart-fallback" style="width:100%;height:100%;display:none;"></canvas>
           </div>
         </div>
 
-        <!-- 2. 极度清晰的【五档盘口 + 独立红色买入卡 + 独立绿色卖出卡】三列交易终端 -->
+        <!-- 2. 极简清晰的【独立红色买入卡 + 独立绿色卖出卡】双列交易终端 -->
         <div class="panel trade-3col">
-          <!-- 左：五档盘口 -->
-          <div style="border-right:1px solid var(--border-main);display:flex;flex-direction:column;min-height:0;">
-            <div class="panel-head" style="padding:3px 6px;font-size:11px;">
-              <span>📊 五档盘口</span>
-              <span id="ob-status" class="badge badge-gray">正常撮合</span>
-            </div>
-            <div id="ob-asks" style="flex:1;display:flex;flex-direction:column;justify-content:space-around;"></div>
-            <div
-              style="border-top:1px dashed var(--border-main);border-bottom:1px dashed var(--border-main);padding:2px 6px;background:var(--bg-panel-alt);font-size:10.5px;"
-              class="flex-between mono">
-              <span>涨停 <b id="ob-limit-up" class="c-up">--</b></span>
-              <span>跌停 <b id="ob-limit-down" class="c-down">--</b></span>
-            </div>
-            <div id="ob-bids" style="flex:1;display:flex;flex-direction:column;justify-content:space-around;"></div>
-          </div>
-
-          <!-- 中：独立【🔴 买入区】 -->
+          <!-- 左：独立【🔴 买入区】 -->
           <div class="trade-buy-box">
             <div class="trade-box-title" style="background:var(--up-bg);color:var(--up);">
-              <span>🔴 买入（做多 · 整手100股）</span>
-              <span class="mono" style="font-size:11px;">可买 <b id="buy-max-shares">0</b> 股</span>
+              <span>🔴 买入</span>
+              <span class="mono" style="font-size:11.5px;">可买 <b id="buy-max-shares">0</b> 股</span>
             </div>
             <div class="flex-between" style="gap:3px;">
               <span class="muted" style="width:42px;">买价</span>
@@ -1449,8 +1409,8 @@
           <!-- 右：独立【🟢 卖出区】 -->
           <div class="trade-sell-box">
             <div class="trade-box-title" style="background:var(--down-bg);color:var(--down);">
-              <span>🟢 卖出（T+1 次日可卖）</span>
-              <span class="mono" style="font-size:11px;">可卖 <b id="sell-avail-shares">0</b> 股</span>
+              <span>🟢 卖出</span>
+              <span class="mono" style="font-size:11.5px;">可卖 <b id="sell-avail-shares">0</b> 股</span>
             </div>
             <div class="flex-between" style="gap:3px;">
               <span class="muted" style="width:42px;">卖价</span>
@@ -12193,129 +12153,33 @@
         const chg = r.p - r.pc, chgPct = (chg / r.pc) * 100, cls = UTILS.clsChg(chgPct);
         const h = STATE.holdings[m.code];
 
-        document.getElementById('cur-stock-name').textContent = m.name;
-        document.getElementById('cur-stock-code').textContent = m.code;
-        document.getElementById('cur-stock-board').textContent = getBoardLabel(m, STATE.date);
-        document.getElementById('cur-stock-industry').textContent = m.industryName;
-        const capObj = STOCK_CAP_STYLES[m.capitalStyle] || STOCK_CAP_STYLES.inst;
-        const capBadgeEl = document.getElementById('cur-stock-capstyle');
-        if (capBadgeEl) {
-          capBadgeEl.textContent = capObj.label;
-          capBadgeEl.className = `badge ${capObj.badgeCls}`;
-          capBadgeEl.title = `日常主导资金风格：${capObj.trait}`;
-        }
-        document.getElementById('post-target-badge').textContent = `关联：${m.name}`;
+        const nameEl = document.getElementById('cur-stock-name');
+        if (nameEl) nameEl.textContent = m.name;
+        const codeEl = document.getElementById('cur-stock-code');
+        if (codeEl) codeEl.textContent = m.code;
+        const postTargetEl = document.getElementById('post-target-badge');
+        if (postTargetEl) postTargetEl.textContent = `关联：${m.name}`;
 
         const pEl = document.getElementById('cur-stock-price');
-        pEl.textContent = r.p.toFixed(2); pEl.className = `mono fw-b ${cls}`;
+        if (pEl) { pEl.textContent = r.p.toFixed(2); pEl.className = `mono fw-b ${cls}`; }
         const cEl = document.getElementById('cur-stock-chg');
-        cEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${UTILS.fmtPct(chgPct)})`;
-        cEl.className = `mono fw-b ${cls}`;
+        if (cEl) { cEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${UTILS.fmtPct(chgPct)})`; cEl.className = `mono fw-b ${cls}`; }
 
         const hp = document.getElementById('cur-stock-held-pill');
-        if (h && h.totalShares > 0) {
-          const pct = ((r.p - h.avgCost) / Math.max(0.01, Math.abs(h.avgCost))) * 100;
-          hp.style.display = 'inline-flex';
-          hp.textContent = `⭐持${h.totalShares}股 (${UTILS.fmtPct(pct)})`;
-        } else hp.style.display = 'none';
-        document.getElementById('cur-stock-hype').style.display = STATE.activeHypes[m.code] ? 'inline-flex' : 'none';
-        const lhbEntry = DragonTiger.getTodayEntry(m.code);
-        const lhbPill = document.getElementById('cur-stock-lhb');
-        if (lhbPill) {
-          if (lhbEntry) {
-            lhbPill.style.display = 'inline-flex';
-            lhbPill.textContent = `🐲 龙虎榜 ${lhbEntry.netTotal >= 0 ? '净买' : '净卖'}${UTILS.fmtAmt(Math.abs(lhbEntry.netTotal))}`;
+        if (hp) {
+          if (h && h.totalShares > 0) {
+            const pct = ((r.p - h.avgCost) / Math.max(0.01, Math.abs(h.avgCost))) * 100;
+            hp.style.display = 'inline-flex';
+            hp.textContent = `⭐持${h.totalShares}股 (${UTILS.fmtPct(pct)})`;
           } else {
-            lhbPill.style.display = 'none';
+            hp.style.display = 'none';
           }
         }
-        const fOps = MainForces.getActiveOpsForCode(m.code);
-        const fPill = document.getElementById('cur-stock-force');
-        if (fPill) {
-          if (fOps.length) {
-            const op0 = fOps[0];
-            const camp = FORCE_CAMPS[op0.camp];
-            const cp = CAPITAL_BY_ID[op0.forceId];
-            const met = MainForces.isMet(op0.forceId);
-            fPill.style.display = 'inline-flex';
-            fPill.className = `badge ${camp.badgeCls}`;
-            fPill.textContent = met && cp
-              ? `${camp.icon} 熟人·${cp.name.split('·')[0]}${op0.phase === 'dump' ? '派发中' : (op0.camp === 'quant' ? '做T中' : '运作中')}`
-              : `${camp.icon} ${camp.short}盘口活跃`;
-          } else {
-            fPill.style.display = 'none';
-          }
-        }
-
-        document.getElementById('q-open').textContent = r.o.toFixed(2);
-        document.getElementById('q-high').textContent = r.h.toFixed(2);
-        document.getElementById('q-low').textContent = r.l.toFixed(2);
-        document.getElementById('q-prev').textContent = r.pc.toFixed(2);
-        document.getElementById('q-vol').textContent = `${UTILS.fmtVol(r.v)} / ${UTILS.fmtAmt(r.p * r.v * 100)}`;
-        const ratio = UTILS.clamp(r.p / m.initPrice, 0.35, 4.5);
-        document.getElementById('q-pe').textContent = m.basePE > 0 ? (m.basePE * Math.sqrt(ratio)).toFixed(1) : '亏损';
-        document.getElementById('q-pb').textContent = Math.max(0.4, m.basePB * Math.sqrt(ratio)).toFixed(2);
-        document.getElementById('q-div').textContent = m.divYield > 0 ? UTILS.clamp(m.divYield / Math.sqrt(ratio), 0.2, 12).toFixed(2) + '%' : '0%';
-        document.getElementById('q-ipo').textContent = m.ipoDate;
-
-        const ctrlAmt = Market.getManipulationBase(m.code) * 0.45;
-        const fEl = document.getElementById('q-fundamental');
-        fEl.textContent = `📄 ${m.memo} ｜ ${capObj.label}（${capObj.trait}）｜ 🐳 控盘门槛≈¥${UTILS.fmtAmt(ctrlAmt)}`;
-        fEl.title = fEl.textContent;
-
-        // 实时四均线(MA5/10/20/60)数值展示 + 命中的全部经典K线形态徽章
-        const bars = Market.ensureKline(m.code);
-        const last = bars[bars.length - 1];
-        const maValEl = document.getElementById('q-ma-vals');
-        if (maValEl && last) {
-          maValEl.innerHTML = [
-            last.ma5 != null ? `<span style="color:#06b6d4;">MA5 <b>${last.ma5.toFixed(2)}</b></span>` : '',
-            last.ma10 != null ? `<span style="color:#ec4899;margin-left:5px;">MA10 <b>${last.ma10.toFixed(2)}</b></span>` : '',
-            last.ma20 != null ? `<span style="color:#f59e0b;margin-left:5px;">MA20 <b>${last.ma20.toFixed(2)}</b></span>` : '',
-            last.ma60 != null ? `<span style="color:#8b5cf6;margin-left:5px;">MA60 <b>${last.ma60.toFixed(2)}</b></span>` : ''
-          ].filter(Boolean).join('');
-        }
-        const sigEl = document.getElementById('cur-ma-signal');
-        if (sigEl) {
-          const pats = Market.getStockPatternTags(r);
-          if (pats.length) {
-            sigEl.innerHTML = pats.slice(0, 3).map(pt => `<span class="badge ${pt.cls}">${pt.text}</span>`).join('');
-          } else if (last && last.ma20) {
-            sigEl.innerHTML = r.p >= last.ma20
-              ? '<span class="badge badge-red">📈 站稳MA20</span>'
-              : '<span class="badge badge-green">📉 位于MA20下</span>';
-          } else {
-            sigEl.innerHTML = '<span class="badge badge-gray">〰 均线震荡</span>';
-          }
-        }
+        Market.ensureKline(m.code);
       },
 
       renderOrderBook() {
-        const m = STOCK_META_BY_CODE[STATE.selectedCode], r = Market.rt[m.idx];
-        const ob = Market.getOrderBook(m.code);
-        const maxVol = Math.max(1, ...ob.asks.map(a => a.vol), ...ob.bids.map(b => b.vol));
-
-        const stEl = document.getElementById('ob-status');
-        if (r.lu) { stEl.textContent = `封涨停${r.seal}%`; stEl.className = 'badge badge-red'; }
-        else if (r.ld) { stEl.textContent = `封跌停${r.seal}%`; stEl.className = 'badge badge-green'; }
-        else if (STATE.activeHypes[m.code]) { stEl.textContent = '🔥跟风托单'; stEl.className = 'badge badge-gold'; }
-        else { stEl.textContent = '正常撮合'; stEl.className = 'badge badge-gray'; }
-
-        document.getElementById('ob-limit-up').textContent = ob.limitUp.toFixed(2);
-        document.getElementById('ob-limit-down').textContent = ob.limitDown.toFixed(2);
-
-        const draw = (rows, isAsk) => rows.map(x => {
-          const w = x.vol > 0 ? Math.max(4, Math.round((x.vol / maxVol) * 72)) : 0;
-          const pCls = x.price ? UTILS.clsChg(x.price - r.pc) : 'muted';
-          return `<div class="ob-row mono" onclick="UI.setOrderPriceFromBook(${x.price || 0})">
-        <div class="ob-bar" style="width:${w}%;background:${isAsk ? 'var(--down)' : 'var(--up)'};"></div>
-        <span class="muted">${x.label}</span>
-        <span class="fw-b ${pCls}">${x.price ? x.price.toFixed(2) : '--'}</span>
-        <span class="ta-r">${x.vol > 0 ? UTILS.fmtInt(x.vol) : '--'}</span>
-      </div>`;
-        }).join('');
-        document.getElementById('ob-asks').innerHTML = draw(ob.asks, true);
-        document.getElementById('ob-bids').innerHTML = draw(ob.bids, false);
+        // 已按用户要求移除五档盘口，保留空方法兼容调用
       },
 
       renderBottomTab() {
