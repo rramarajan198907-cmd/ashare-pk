@@ -1,12 +1,16 @@
 {
-  "checked_at": "2026-12-16 15:57",
-  "status": "通过",
-  "price_cross_check": "跨源对价 27/27 只(最大差 0.00%)",
-  "auto_fixed_count": 0,
+  "checked_at": "2026-12-17 09:33",
+  "status": "已自动纠偏",
+  "price_cross_check": "跨源对价 25/25 只(最大差 1.83%)",
+  "auto_fixed_count": 3,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [],
+  "fixes": [
+    "[Kimi·右侧猎杀] 五洲新春(603667) 跨源价差 1.83%（新浪 64.20 vs 腾讯 65.40），已自动纠偏为 65.40",
+    "[Kimi·右侧猎杀] 五洲新春(603667) 浮盈对账纠偏(0.0 -> 0.0037)",
+    "[Kimi·右侧猎杀] 净值账目纠偏(nav 0.9274 -> 0.9311, ret -7.26% -> -6.89%)"
+  ],
   "warnings": [],
   "criticals": [],
-  "mutated": false
+  "mutated": true
 }
