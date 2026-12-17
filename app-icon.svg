@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a246a"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <g stroke="rgba(255,255,255,0.14)" stroke-width="6">
+    <line x1="64" y1="140" x2="448" y2="140"/>
+    <line x1="64" y1="256" x2="448" y2="256"/>
+    <line x1="64" y1="372" x2="448" y2="372"/>
+  </g>
+  <!-- 绿色阴线与红色大阳线 -->
+  <rect x="104" y="290" width="38" height="86" rx="6" fill="#22c55e"/>
+  <rect x="180" y="246" width="38" height="110" rx="6" fill="#ef4444"/>
+  <rect x="256" y="200" width="38" height="132" rx="6" fill="#ef4444"/>
+  <rect x="332" y="130" width="44" height="170" rx="8" fill="#fbbf24"/>
+  <path d="M90 365 L198 272 L276 232 L384 114" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="396,102 356,112 386,142" fill="#ffffff"/>
+</svg>

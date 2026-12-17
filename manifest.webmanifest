@@ -1,0 +1,19 @@
+{
+  "name": "2002-2026：A股小散二十四年沉浮录",
+  "short_name": "A股24年沉浮录",
+  "description": "4000只全市场A股、新股打新、融资配资、龙虎榜游资博弈与二十四年股海人生模拟器",
+  "start_url": "./ashare_2002_2026.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0a246a",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
