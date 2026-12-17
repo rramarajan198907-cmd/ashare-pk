@@ -133,7 +133,7 @@
       "base_nav": 1.0,
       "capital": null,
       "cash_nav": 0.4997,
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "equity_nav": 0.5032,
       "rules": {},
@@ -270,7 +270,7 @@
       ],
       "watchlist": [],
       "selection_scope": "全市场主线核心标的；不限制央国企，不与潮信红利策略同质化。",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -472,7 +472,7 @@
           "return_pct": -2.41
         }
       ],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -619,7 +619,7 @@
           "return_pct": -6.98
         }
       ],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -691,7 +691,7 @@
       "return_pct": -6.95,
       "max_drawdown_pct": 8.77,
       "status": "持仓 2 只｜盯盘中",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -796,7 +796,7 @@
       "return_pct": -0.29,
       "max_drawdown_pct": 0.29,
       "status": "空仓等待信号",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -955,7 +955,7 @@
       "return_pct": -0.12,
       "max_drawdown_pct": 0.17,
       "status": "持仓 2 只｜盯盘中",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1109,7 +1109,7 @@
       "return_pct": -7.51,
       "max_drawdown_pct": 7.51,
       "status": "空仓等待信号",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1277,7 +1277,7 @@
       "return_pct": 7.48,
       "max_drawdown_pct": 1.82,
       "status": "持仓 3 只｜盯盘中",
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1540,7 +1540,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -1710,7 +1710,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -1883,7 +1883,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -2046,7 +2046,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 7,
@@ -2177,7 +2177,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-17 11:35",
+      "last_review_time": "2026-12-17 12:38",
       "last_review_result": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-08",
       "elapsed_days": 6,
@@ -2955,14 +2955,14 @@
     "universe_size": 5604,
     "etf_pool_size": 24,
     "enriched_count": 0,
-    "updated_at": "2026-12-17 11:35",
+    "updated_at": "2026-12-17 12:38",
     "mode": "午间休市（11:30-13:00 不成交，仅按 11:30 真实价格更新净值）",
     "regime": "休市/结算",
-    "index_verify": "3/4源核验(腾讯/新浪/同花顺)",
+    "index_verify": "4/4源核验(腾讯/新浪/东方财富/同花顺)",
     "data_engine": "四源公开行情(已预置同花顺API接口)"
   },
   "audit_meta": {
-    "checked_at": "2026-12-17 11:36",
+    "checked_at": "2026-12-17 12:39",
     "status": "通过",
     "price_cross_check": "跨源对价 25/25 只(最大差 0.00%)",
     "auto_fixed_count": 0,
