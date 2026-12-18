@@ -1,16 +1,12 @@
 {
-  "checked_at": "2026-12-18 10:04",
-  "status": "已自动纠偏",
-  "price_cross_check": "跨源对价 25/25 只(最大差 2.84%)",
-  "auto_fixed_count": 3,
+  "checked_at": "2026-12-18 10:32",
+  "status": "通过",
+  "price_cross_check": "跨源对价 25/25 只(最大差 0.53%)",
+  "auto_fixed_count": 0,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [
-    "[DeepSeek·赔率猎手] 中际旭创(300308) 跨源价差 2.84%（新浪 456.48 vs 腾讯 469.80），已自动纠偏为 469.80",
-    "[DeepSeek·赔率猎手] 中际旭创(300308) 浮盈对账纠偏(0.0076 -> 0.0131)",
-    "[DeepSeek·赔率猎手] 净值账目纠偏(nav 0.9824 -> 0.9879, ret -1.76% -> -1.21%)"
-  ],
+  "fixes": [],
   "warnings": [],
   "criticals": [],
-  "mutated": true
+  "mutated": false
 }
