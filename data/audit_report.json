@@ -1,16 +1,12 @@
 {
-  "checked_at": "2026-12-23 10:08",
-  "status": "已自动纠偏",
-  "price_cross_check": "跨源对价 24/24 只(最大差 1.54%)",
-  "auto_fixed_count": 3,
+  "checked_at": "2026-12-23 10:38",
+  "status": "通过",
+  "price_cross_check": "跨源对价 24/24 只(最大差 0.82%)",
+  "auto_fixed_count": 0,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [
-    "[药神·主线大票右侧轮动] 上海贝岭(600171) 跨源价差 1.54%（新浪 24.92 vs 腾讯 25.31），已自动纠偏为 25.31",
-    "[药神·主线大票右侧轮动] 上海贝岭(600171) 浮盈对账纠偏(-0.0073 -> -0.0046)",
-    "[药神·主线大票右侧轮动] 净值账目纠偏(nav 0.9726 -> 0.9753, ret -2.74% -> -2.47%)"
-  ],
+  "fixes": [],
   "warnings": [],
   "criticals": [],
-  "mutated": true
+  "mutated": false
 }
