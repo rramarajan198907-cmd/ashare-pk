@@ -29,10 +29,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 4.75,
+          "current": 4.74,
           "peak_price": 4.88,
           "stop_price": 4.48,
-          "pnl": 0.0043,
+          "pnl": 0.0039,
           "reason": "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先",
           "ma20": "MA20 4.68 (线上)",
           "ma60": "MA60 4.59 (线上)"
@@ -51,10 +51,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 6.83,
+          "current": 6.81,
           "peak_price": 6.85,
           "stop_price": 6.58,
-          "pnl": 0.0009,
+          "pnl": 0.0003,
           "reason": "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先",
           "ma20": "MA20 6.77 (线上)",
           "ma60": "MA60 6.56 (线上)"
@@ -73,10 +73,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 4.36,
+          "current": 4.35,
           "peak_price": 4.49,
           "stop_price": 4.22,
-          "pnl": 0.0,
+          "pnl": -0.0002,
           "reason": "红利右侧趋势：低估大市值站稳MA20/MA60，ATR最低优先",
           "ma20": "MA20 4.29 (线上)",
           "ma60": "MA60 4.29 (线上)"
@@ -84,9 +84,9 @@
       ],
       "base_capital": 360000,
       "realized_pnl": 0.0,
-      "unrealized_pnl": 0.0052,
+      "unrealized_pnl": 0.0039,
       "equity": 360000,
-      "return_pct": 0.49,
+      "return_pct": 0.36,
       "max_drawdown_pct": 1.45,
       "status": "持仓 3 只｜盯盘中",
       "rules_ref": "sim_portfolio.json",
@@ -145,25 +145,30 @@
           "date": "2026-12-22",
           "nav": 1.0028,
           "return_pct": 0.28
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 1.0036,
+          "return_pct": 0.36
         }
       ],
       "watchlist": [],
       "nickname": "潮信红利",
-      "nav": 1.0049,
+      "nav": 1.0036,
       "base_nav": 1.0,
       "capital": null,
       "cash_nav": 0.4997,
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限25%)完成，本轮维持现有仓位，无新增成交。",
-      "equity_nav": 0.5052,
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
+      "equity_nav": 0.5039,
       "rules": {},
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-11",
       "last_action_date": "2026-12-11",
-      "last_review_feed_date": "2026-12-22"
+      "last_review_feed_date": "2026-12-23"
     },
     {
       "id": "gemini_zero_twin",
@@ -180,7 +185,7 @@
       "equity_nav": 0.0,
       "return_pct": -9.15,
       "max_drawdown_pct": 9.15,
-      "status": "空仓等待信号（回撤9.2%触发5%熔断，锁仓20%暂停开新仓）（回撤9.2%触发5%熔断，锁仓20%暂停开新仓）",
+      "status": "空仓等待信号",
       "rules": {
         "core_logic": [
           "主线流动性溢价：跟随全市场大资金在主线达成共识后买出来的最强共识，只做持续趋势主升浪，不预测未来。",
@@ -283,21 +288,26 @@
           "date": "2026-12-22",
           "nav": 0.9085,
           "return_pct": -9.15
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9085,
+          "return_pct": -9.15
         }
       ],
       "watchlist": [],
       "selection_scope": "全市场主线核心标的；不限制央国企，不与潮信红利策略同质化。",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限15%)完成，本轮维持现有仓位，无新增成交。（回撤9.2%触发5%熔断，锁仓20%暂停开新仓）（回撤9.2%触发5%熔断，锁仓20%暂停开新仓）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-14",
       "last_action_date": "2026-12-18",
       "consecutive_losses": 3,
       "last_loss_date": "2026-12-18",
-      "last_review_feed_date": "2026-12-22"
+      "last_review_feed_date": "2026-12-23"
     },
     {
       "id": "deepseek_odds_hunter",
@@ -321,21 +331,21 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 346.06,
+          "current": 352.0,
           "peak_price": 358.76,
           "stop_price": 303.96,
-          "pnl": 0.0174,
+          "pnl": 0.0229,
           "reason": "浮盈加仓(浮盈+7.6%，绝不摊亏)",
           "ma20": "MA20 313.40 (线上)",
           "ma60": "MA60 338.93 (线上)"
         }
       ],
       "base_nav": 1.0,
-      "nav": 0.9652,
+      "nav": 0.9707,
       "realized_pnl": -0.0515,
-      "unrealized_pnl": 0.0174,
-      "equity_nav": 0.3174,
-      "return_pct": -3.48,
+      "unrealized_pnl": 0.0229,
+      "equity_nav": 0.3229,
+      "return_pct": -2.93,
       "max_drawdown_pct": 5.53,
       "status": "持仓 1 只｜盯盘中",
       "rules": {
@@ -461,12 +471,17 @@
           "date": "2026-12-22",
           "nav": 0.9584,
           "return_pct": -4.16
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9707,
+          "return_pct": -2.93
         }
       ],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限25%)完成，本轮维持现有仓位，无新增成交。（大盘防守档位总仓上限25%，剩余空间不足本轮不开新仓）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [
         "300308"
@@ -499,21 +514,21 @@
           "tp_stage": 0,
           "breakeven_armed": true,
           "pending_sell_reason": null,
-          "current": 38.23,
+          "current": 37.69,
           "peak_price": 39.64,
           "stop_price": 24.73,
-          "pnl": 0.0508,
+          "pnl": 0.0466,
           "reason": "趋势确认盈利加仓(浮盈+21.5%站稳MA20)",
           "ma20": "MA20 23.64 (线上)",
           "ma60": "MA60 20.31 (线上)"
         }
       ],
       "base_nav": 1.0,
-      "nav": 0.9451,
+      "nav": 0.9409,
       "realized_pnl": -0.1051,
-      "unrealized_pnl": 0.0508,
-      "equity_nav": 0.3008,
-      "return_pct": -5.49,
+      "unrealized_pnl": 0.0466,
+      "equity_nav": 0.2966,
+      "return_pct": -5.91,
       "max_drawdown_pct": 10.85,
       "status": "持仓 1 只｜盯盘中",
       "rules": {
@@ -630,16 +645,21 @@
           "date": "2026-12-22",
           "nav": 0.9309,
           "return_pct": -6.91
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9409,
+          "return_pct": -5.91
         }
       ],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限20%)完成，本轮维持现有仓位，无新增成交。（大盘防守档位总仓上限20%，剩余空间不足本轮不开新仓）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-17",
-      "last_review_feed_date": "2026-12-21",
+      "last_review_feed_date": "2026-12-23",
       "last_action_date": "2026-12-22",
       "consecutive_losses": 3,
       "last_loss_date": "2026-12-18"
@@ -658,9 +678,9 @@
       "unrealized_pnl": 0.0,
       "return_pct": -11.44,
       "max_drawdown_pct": 15.51,
-      "status": "空仓等待信号（回撤12.9%触发10%降仓熔断(≤30%)）（回撤12.9%触发10%降仓熔断(≤30%)）",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限10%)完成，本轮维持现有仓位，无新增成交。（回撤12.9%触发10%降仓熔断(≤30%)）（回撤12.9%触发10%降仓熔断(≤30%)）",
+      "status": "空仓等待信号",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
           "date": "2026-12-08",
@@ -716,6 +736,11 @@
           "date": "2026-12-22",
           "nav": 0.897,
           "return_pct": -10.3
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.8856,
+          "return_pct": -11.44
         }
       ],
       "watchlist": [],
@@ -759,7 +784,7 @@
         "交易频率": "卖出印花税0.05%加双向佣金磨损；每月主动交易不超过6次。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [
         "002467",
@@ -790,10 +815,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 6.07,
-          "peak_price": 6.07,
+          "current": 6.08,
+          "peak_price": 6.08,
           "stop_price": 5.68,
-          "pnl": 0.002,
+          "pnl": 0.0022,
           "reason": "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先(含ETF)",
           "ma20": "MA20 5.92 (线上)",
           "ma60": "MA60 5.71 (线上)"
@@ -812,10 +837,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 19.02,
+          "current": 18.93,
           "peak_price": 19.02,
           "stop_price": 17.9,
-          "pnl": 0.0,
+          "pnl": -0.0004,
           "reason": "量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先(含ETF)",
           "ma20": "MA20 19.01 (线上)",
           "ma60": "MA60 18.26 (线上)"
@@ -823,15 +848,15 @@
       ],
       "base_nav": 1.0,
       "cash_nav": 0.8352,
-      "nav": 0.9972,
-      "equity_nav": 0.162,
+      "nav": 0.997,
+      "equity_nav": 0.1618,
       "realized_pnl": -0.0039,
-      "unrealized_pnl": 0.002,
-      "return_pct": -0.28,
+      "unrealized_pnl": 0.0018,
+      "return_pct": -0.3,
       "max_drawdown_pct": 0.47,
       "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限20%)成交：买入圆通速递(600233 8%)",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
           "date": "2026-12-08",
@@ -887,6 +912,11 @@
           "date": "2026-12-22",
           "nav": 0.9957,
           "return_pct": -0.43
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.997,
+          "return_pct": -0.3
         }
       ],
       "watchlist": [],
@@ -938,7 +968,7 @@
         "交易成本约束": "按月度统计，每月交易次数≤10次，年化换手率控制在3-5倍，佣金加印花税总磨损控制在年化2%以内。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-23",
@@ -989,10 +1019,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 4.36,
+          "current": 4.35,
           "peak_price": 4.45,
           "stop_price": 4.3,
-          "pnl": -0.0014,
+          "pnl": -0.0016,
           "reason": "量价择时：站稳MA60且放量刚站上MA20(0~4.5%)，量比最大优先",
           "ma20": "MA20 4.29 (线上)",
           "ma60": "MA60 4.29 (线上)"
@@ -1000,15 +1030,15 @@
       ],
       "base_nav": 1.0,
       "cash_nav": 0.8598,
-      "nav": 0.999,
-      "equity_nav": 0.1392,
+      "nav": 0.9988,
+      "equity_nav": 0.139,
       "realized_pnl": 0.0,
-      "unrealized_pnl": -0.0008,
-      "return_pct": -0.1,
+      "unrealized_pnl": -0.001,
+      "return_pct": -0.12,
       "max_drawdown_pct": 0.27,
       "status": "持仓 2 只｜盯盘中",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限15%)完成，本轮维持现有仓位，无新增成交。（大盘防守档位总仓上限15%，剩余空间不足本轮不开新仓）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
           "date": "2026-12-08",
@@ -1064,6 +1094,11 @@
           "date": "2026-12-22",
           "nav": 0.9991,
           "return_pct": -0.09
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9988,
+          "return_pct": -0.12
         }
       ],
       "watchlist": [],
@@ -1159,10 +1194,10 @@
         "策略复盘": "每20笔交易评估胜率、平均盈利R、平均亏损R、盈亏比、最大连续亏损、最大账户回撤、扣除交易费用后的实际收益及不同行情环境表现；持续负期望则暂停交易并重新验证。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
-      "last_review_feed_date": "2026-12-22",
+      "last_review_feed_date": "2026-12-23",
       "last_open_date": "2026-12-15",
       "last_action_date": "2026-12-15"
     },
@@ -1186,10 +1221,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 59.91,
+          "current": 60.34,
           "peak_price": 63.29,
           "stop_price": 54.22,
-          "pnl": -0.0034,
+          "pnl": -0.0029,
           "reason": "主线猎杀：双创/科技高弹性站稳MA20，换手×涨幅最强优先(含双创ETF)",
           "ma20": "MA20 53.84 (线上)",
           "ma60": "MA60 54.90 (线上)"
@@ -1197,15 +1232,15 @@
       ],
       "base_nav": 1.0,
       "cash_nav": 0.8457,
-      "nav": 0.9123,
-      "equity_nav": 0.0666,
+      "nav": 0.9128,
+      "equity_nav": 0.0671,
       "realized_pnl": -0.0837,
-      "unrealized_pnl": -0.0034,
-      "return_pct": -8.77,
+      "unrealized_pnl": -0.0029,
+      "return_pct": -8.72,
       "max_drawdown_pct": 8.77,
       "status": "持仓 1 只｜盯盘中",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限20%)完成，本轮维持现有仓位，无新增成交。（回撤8.7%触发8%降仓熔断(≤30%)）（回撤8.7%触发8%降仓熔断(≤30%)）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
           "date": "2026-12-08",
@@ -1261,6 +1296,11 @@
           "date": "2026-12-22",
           "nav": 0.9199,
           "return_pct": -8.01
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9128,
+          "return_pct": -8.72
         }
       ],
       "watchlist": [],
@@ -1302,7 +1342,7 @@
         "成本与赔率": "所有交易考虑印花税加佣金；单笔预期盈亏比不足1.5:1的机会直接放弃。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [
         "300369"
@@ -1333,10 +1373,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 51.49,
+          "current": 51.73,
           "peak_price": 53.63,
           "stop_price": 45.83,
-          "pnl": 0.0651,
+          "pnl": 0.0668,
           "reason": "趋势确认盈利加仓(浮盈+6.8%站稳MA20)",
           "ma20": "MA20 43.03 (线上)",
           "ma60": "MA60 40.64 (线上)"
@@ -1355,10 +1395,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 48.57,
+          "current": 49.04,
           "peak_price": 54.7,
           "stop_price": 47.12,
-          "pnl": -0.0045,
+          "pnl": -0.0016,
           "reason": "趋势确认盈利加仓(浮盈+14.0%站稳MA20)",
           "ma20": "MA20 47.00 (线上)",
           "ma60": "MA60 43.25 (线上)"
@@ -1377,10 +1417,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 20.12,
+          "current": 20.05,
           "peak_price": 21.03,
           "stop_price": 19.28,
-          "pnl": -0.0028,
+          "pnl": -0.0031,
           "reason": "制度猎手：机构控盘慢牛(收盘>MA20>MA60)，低波动与稳健涨幅优先",
           "ma20": "MA20 19.86 (线上)",
           "ma60": "MA60 19.05 (线上)"
@@ -1388,15 +1428,15 @@
       ],
       "base_nav": 1.0,
       "cash_nav": 0.2932,
-      "nav": 1.051,
-      "equity_nav": 0.7578,
+      "nav": 1.0552,
+      "equity_nav": 0.762,
       "realized_pnl": -0.0061,
-      "unrealized_pnl": 0.0578,
-      "return_pct": 5.1,
+      "unrealized_pnl": 0.062,
+      "return_pct": 5.52,
       "max_drawdown_pct": 4.37,
       "status": "持仓 3 只｜盯盘中",
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限25%)完成，本轮维持现有仓位，无新增成交。",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
           "date": "2026-12-08",
@@ -1452,6 +1492,11 @@
           "date": "2026-12-22",
           "nav": 1.0747,
           "return_pct": 7.47
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 1.0552,
+          "return_pct": 5.52
         }
       ],
       "watchlist": [],
@@ -1509,12 +1554,12 @@
         "连亏与连胜机制": "连亏3笔下一笔减半且须行业前5%；连亏5笔停手10日；连赢5笔且各≥+5%，仓位上限+10点。"
       },
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-11",
       "last_action_date": "2026-12-17",
-      "last_review_feed_date": "2026-12-22"
+      "last_review_feed_date": "2026-12-23"
     },
     {
       "id": "buffett_cash_compound",
@@ -1537,10 +1582,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 6.83,
+          "current": 6.81,
           "peak_price": 6.85,
           "stop_price": 6.51,
-          "pnl": 0.0037,
+          "pnl": 0.003,
           "reason": "现金复利：超大盘低估值护城河，PE×PB最低优先",
           "ma20": "MA20 6.77 (线上)",
           "ma60": "MA60 6.56 (线上)"
@@ -1559,10 +1604,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 3.5,
+          "current": 3.49,
           "peak_price": 3.51,
           "stop_price": 3.37,
-          "pnl": 0.002,
+          "pnl": 0.001,
           "reason": "现金复利：超大盘低估值护城河，PE×PB最低优先",
           "ma20": "MA20 3.46 (线上)",
           "ma60": "MA60 3.47 (线上)"
@@ -1581,21 +1626,21 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 6.03,
+          "current": 6.02,
           "peak_price": 6.16,
           "stop_price": 5.84,
-          "pnl": 0.001,
+          "pnl": 0.0005,
           "reason": "现金复利：超大盘低估值护城河，PE×PB最低优先",
           "ma20": "MA20 5.86 (线上)",
           "ma60": "MA60 5.96 (线上)"
         }
       ],
       "base_nav": 1.0,
-      "nav": 1.006,
+      "nav": 1.0038,
       "realized_pnl": 0.0,
-      "unrealized_pnl": 0.0067,
-      "equity_nav": 0.9067,
-      "return_pct": 0.6,
+      "unrealized_pnl": 0.0045,
+      "equity_nav": 0.9045,
+      "return_pct": 0.38,
       "max_drawdown_pct": 1.7,
       "status": "持仓 3 只｜盯盘中",
       "rules": {
@@ -1695,17 +1740,22 @@
           "date": "2026-12-22",
           "nav": 1.0027,
           "return_pct": 0.27
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 1.0038,
+          "return_pct": 0.38
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限90%)完成，本轮维持现有仓位，无新增成交。",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-14",
-      "last_review_feed_date": "2026-12-22",
+      "last_review_feed_date": "2026-12-23",
       "last_action_date": "2026-12-14"
     },
     {
@@ -1729,10 +1779,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 1537.88,
+          "current": 1535.84,
           "peak_price": 1551.15,
           "stop_price": 1447.04,
-          "pnl": 0.0032,
+          "pnl": 0.0029,
           "reason": "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先",
           "ma20": "MA20 1505.31 (线上)",
           "ma60": "MA60 1410.00 (线上)"
@@ -1751,10 +1801,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 30.7,
+          "current": 30.72,
           "peak_price": 30.97,
           "stop_price": 29.46,
-          "pnl": 0.0003,
+          "pnl": 0.0004,
           "reason": "时间的玫瑰：核心成长白马站稳MA60，市值×成交额最大优先",
           "ma20": "MA20 30.83 (线下)",
           "ma60": "MA60 30.04 (线上)"
@@ -1783,11 +1833,11 @@
         }
       ],
       "base_nav": 1.0,
-      "nav": 1.0174,
+      "nav": 1.0172,
       "realized_pnl": 0.0,
-      "unrealized_pnl": 0.018,
-      "equity_nav": 0.818,
-      "return_pct": 1.74,
+      "unrealized_pnl": 0.0178,
+      "equity_nav": 0.8178,
+      "return_pct": 1.72,
       "max_drawdown_pct": 1.27,
       "status": "持仓 3 只｜盯盘中",
       "rules": {
@@ -1885,17 +1935,22 @@
           "date": "2026-12-22",
           "nav": 1.0088,
           "return_pct": 0.88
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 1.0172,
+          "return_pct": 1.72
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限45%)完成，本轮维持现有仓位，无新增成交。",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-14",
-      "last_review_feed_date": "2026-12-22",
+      "last_review_feed_date": "2026-12-23",
       "last_action_date": "2026-12-14"
     },
     {
@@ -1919,10 +1974,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 210.05,
+          "current": 209.72,
           "peak_price": 210.8,
           "stop_price": 183.84,
-          "pnl": 0.0086,
+          "pnl": 0.0082,
           "reason": "本分守正：好生意逆向回调，回撤幅度与低换手优先",
           "ma20": "MA20 207.99 (线上)",
           "ma60": "MA60 240.52 (线下)"
@@ -1941,10 +1996,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 65.36,
+          "current": 65.2,
           "peak_price": 68.24,
           "stop_price": 57.56,
-          "pnl": -0.0036,
+          "pnl": -0.0045,
           "reason": "本分守正：好生意逆向回调，回撤幅度与低换手优先",
           "ma20": "MA20 69.58 (线下)",
           "ma60": "MA60 74.30 (线下)"
@@ -1963,7 +2018,7 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 74.94,
+          "current": 74.95,
           "peak_price": 78.07,
           "stop_price": 73.22,
           "pnl": -0.009,
@@ -1973,11 +2028,11 @@
         }
       ],
       "base_nav": 1.0,
-      "nav": 0.9953,
+      "nav": 0.994,
       "realized_pnl": 0.0,
-      "unrealized_pnl": -0.004,
-      "equity_nav": 0.896,
-      "return_pct": -0.47,
+      "unrealized_pnl": -0.0053,
+      "equity_nav": 0.8947,
+      "return_pct": -0.6,
       "max_drawdown_pct": 2.95,
       "status": "持仓 3 只｜盯盘中",
       "rules": {
@@ -2078,17 +2133,22 @@
           "date": "2026-12-22",
           "nav": 0.9946,
           "return_pct": -0.54
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.994,
+          "return_pct": -0.6
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限90%)完成，本轮维持现有仓位，无新增成交。",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-14",
-      "last_review_feed_date": "2026-12-22",
+      "last_review_feed_date": "2026-12-23",
       "last_action_date": "2026-12-14"
     },
     {
@@ -2112,10 +2172,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 34.52,
+          "current": 34.58,
           "peak_price": 36.28,
           "stop_price": 34.06,
-          "pnl": -0.0065,
+          "pnl": -0.0062,
           "reason": "逆拥挤：极低换手冷门低估值，换手率最低优先",
           "ma20": "MA20 35.55 (线下)",
           "ma60": "MA60 35.46 (线下)"
@@ -2134,10 +2194,10 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 12.82,
+          "current": 12.78,
           "peak_price": 12.82,
           "stop_price": 11.33,
-          "pnl": 0.0049,
+          "pnl": 0.0046,
           "reason": "逆拥挤：极低换手冷门低估值，换手率最低优先",
           "ma20": "MA20 12.39 (线上)",
           "ma60": "MA60 12.43 (线上)"
@@ -2156,21 +2216,21 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 7.21,
+          "current": 7.23,
           "peak_price": 7.25,
           "stop_price": 6.88,
-          "pnl": -0.0005,
+          "pnl": -0.0002,
           "reason": "逆拥挤：极低换手冷门低估值，换手率最低优先",
           "ma20": "MA20 7.20 (线上)",
           "ma60": "MA60 7.39 (线下)"
         }
       ],
       "base_nav": 1.0,
-      "nav": 0.9976,
+      "nav": 0.9978,
       "realized_pnl": 0.0,
-      "unrealized_pnl": -0.0021,
-      "equity_nav": 0.3279,
-      "return_pct": -0.24,
+      "unrealized_pnl": -0.0019,
+      "equity_nav": 0.3281,
+      "return_pct": -0.22,
       "max_drawdown_pct": 1.35,
       "status": "持仓 3 只｜盯盘中",
       "rules": {
@@ -2261,17 +2321,22 @@
           "date": "2026-12-22",
           "nav": 0.9935,
           "return_pct": -0.65
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9978,
+          "return_pct": -0.22
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限65%)完成，本轮维持现有仓位，无新增成交。",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
-      "elapsed_days": 11,
+      "elapsed_days": 12,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [],
       "last_open_date": "2026-12-14",
-      "last_review_feed_date": "2026-12-22",
+      "last_review_feed_date": "2026-12-23",
       "last_action_date": "2026-12-14"
     },
     {
@@ -2296,10 +2361,10 @@
           "tp_stage": 1,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 51.49,
+          "current": 51.73,
           "peak_price": 53.63,
           "stop_price": 44.15,
-          "pnl": 0.0023,
+          "pnl": 0.003,
           "reason": "主线真龙盈利加仓(浮盈+5.2%站稳MA5，严禁补亏)",
           "ma20": "MA20 43.03 (线上)",
           "ma60": "MA60 40.64 (线上)"
@@ -2318,21 +2383,21 @@
           "tp_stage": 0,
           "breakeven_armed": false,
           "pending_sell_reason": null,
-          "current": 226.98,
+          "current": 228.85,
           "peak_price": 230.05,
           "stop_price": 197.73,
-          "pnl": -0.0012,
+          "pnl": -0.0005,
           "reason": "药神首阴低吸：主升浪大票/ETF缩量回踩MA5/MA10精准买点",
           "ma20": "MA20 223.05 (线上)",
           "ma60": "MA60 209.49 (线上)"
         }
       ],
       "base_nav": 1.0,
-      "nav": 0.965,
+      "nav": 0.9665,
       "realized_pnl": -0.0348,
-      "unrealized_pnl": 0.0011,
-      "equity_nav": 0.2511,
-      "return_pct": -3.5,
+      "unrealized_pnl": 0.0026,
+      "equity_nav": 0.2526,
+      "return_pct": -3.35,
       "max_drawdown_pct": 3.78,
       "status": "持仓 2 只｜盯盘中",
       "rules": {
@@ -2412,13 +2477,18 @@
           "date": "2026-12-22",
           "nav": 0.9745,
           "return_pct": -2.55
+        },
+        {
+          "date": "2026-12-23",
+          "nav": 0.9665,
+          "return_pct": -3.35
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-23 14:32",
-      "last_review_result": "全A股扫描(5587只｜大盘:防守/上限25%)完成，本轮维持现有仓位，无新增成交。（今日已新开1仓，按频率纪律不再开第2仓）",
+      "last_review_time": "2026-12-23 16:03",
+      "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-08",
-      "elapsed_days": 10,
+      "elapsed_days": 11,
       "sold_today_date": "2026-12-23",
       "sold_today_codes": [
         "600171"
@@ -2431,6 +2501,69 @@
   ],
   "custom_strategy_slots": [],
   "trade_feed": [
+    {
+      "time": "12-23 16:03",
+      "strategy": "Space Bunny",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(中国人寿(15%)、中国石油(9%)、中国人保(9%)，总仓33%，净值0.9978/-0.22%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "段永平",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(宁德时代(25%)、阳光电源(38%)、比亚迪(27%)，总仓90%，净值0.9940/-0.60%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "但斌",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(贵州茅台(25%)、长江电力(20%)、中国神华(35%)，总仓80%，净值1.0172/+1.72%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "巴菲特",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(华夏银行(25%)、民生银行(35%)、中国铁建(30%)，总仓90%，净值1.0038/+0.38%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "Minimax",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(双环传动(30%)、新泉股份(30%)、华明装备(10%)，总仓70%，净值1.0552/+5.52%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "GPT-6",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓2只(中国化学(7%)、中国中铁(7%)，总仓14%，净值0.9988/-0.12%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "元宝",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓1只(新疆火炬(25%)，总仓25%，净值0.9409/-5.91%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "Gemini",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜空仓0%(净值0.9085/-9.15%)｜全市场巡检正常，今日未出现同时满足自身严选标准的标的，严守纪律空仓观望"
+    },
+    {
+      "time": "12-23 16:03",
+      "strategy": "潮信红利",
+      "tagType": "review",
+      "tagText": "日终盯盘",
+      "msg": "今日无买卖｜持仓3只(中国建筑(20%)、华夏银行(20%)、中国中铁(10%)，总仓50%，净值1.0036/+0.36%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
+    },
     {
       "time": "12-23 14:32",
       "strategy": "豆包",
@@ -3207,88 +3340,25 @@
       "tagType": "sell",
       "tagText": "清仓",
       "msg": "每日互动(300766) @ 23.40 (-10.76%)｜触发Grok原版-7%硬止损清仓"
-    },
-    {
-      "time": "12-15 10:13",
-      "strategy": "元宝",
-      "tagType": "sell",
-      "tagText": "清仓",
-      "msg": "格尔软件(603232) @ 19.06 (-17.67%)｜触发硬止损(-7.0%)"
-    },
-    {
-      "time": "12-15 10:13",
-      "strategy": "DeepSeek",
-      "tagType": "sell",
-      "tagText": "清仓",
-      "msg": "亚翔集成(603929) @ 83.72 (-12.95%)｜触发2×ATR移动止损(84.44)"
-    },
-    {
-      "time": "12-14 15:01",
-      "strategy": "潮信红利",
-      "tagType": "review",
-      "tagText": "日终盯盘",
-      "msg": "今日无买卖｜持仓3只(中国建筑(20%)、华夏银行(20%)、中国中铁(10%)，总仓50%，净值1.0109/+1.09%)｜全市场巡检正常，现有持仓均未触发止损/止盈/加仓条件，按纪律持股观望"
-    },
-    {
-      "time": "12-14 14:51",
-      "strategy": "豆包",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "宁波银行(002142) 15% @ 35.10｜量价波段(尾盘确认)：多头趋势缩量回踩MA20(±3.5%内)，贴合度最高优先"
-    },
-    {
-      "time": "12-14 14:51",
-      "strategy": "元宝",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "梦网科技(002123) 20% @ 8.27｜主线擒龙(尾盘确认)：领涨站稳MA60且贴近60日新高、换手活跃，涨幅×量比最强优先"
-    },
-    {
-      "time": "12-14 11:23",
-      "strategy": "药神",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "燕东微(688172) 12% @ 49.25｜1:1无缝换股买入更强主线真龙"
-    },
-    {
-      "time": "12-14 11:23",
-      "strategy": "药神",
-      "tagType": "rotate",
-      "tagText": "换股卖出",
-      "msg": "浙江东方(600120) @ 4.70 (-4.28%)｜1:1无缝换股弃弱(滞涨/破MA5)切入燕东微"
-    },
-    {
-      "time": "12-14 10:22",
-      "strategy": "Space Bunny",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "中国人保(601319) 9% @ 7.25｜逆拥挤：极低换手冷门低估值，换手率最低优先"
-    },
-    {
-      "time": "12-14 10:22",
-      "strategy": "段永平",
-      "tagType": "buy",
-      "tagText": "买入 T+1",
-      "msg": "比亚迪(002594) 27% @ 77.53｜本分守正：好生意逆向回调，回撤幅度与低换手优先"
     }
   ],
   "last_trade_date": "2026-12-23",
   "market_meta": {
-    "universe_size": 5587,
+    "universe_size": 5604,
     "etf_pool_size": 24,
-    "enriched_count": 247,
-    "updated_at": "2026-12-23 14:32",
-    "mode": "连续竞价时段全A股扫描推演",
-    "regime": "防守",
-    "index_verify": "3/4源核验(腾讯/新浪/同花顺)",
+    "enriched_count": 0,
+    "updated_at": "2026-12-23 16:03",
+    "mode": "15:00 收盘结算（仅按收盘价结算净值，不成交）",
+    "regime": "休市/结算",
+    "index_verify": "4/4源核验(腾讯/新浪/东方财富/同花顺)",
     "data_engine": "四源公开行情(已预置同花顺API接口)"
   },
   "audit_meta": {
-    "checked_at": "2026-12-23 14:36",
+    "checked_at": "2026-12-23 16:08",
     "status": "通过",
-    "price_cross_check": "跨源对价 24/24 只(最大差 1.05%)",
+    "price_cross_check": "跨源对价 24/24 只(最大差 0.00%)",
     "auto_fixed_count": 0,
     "warning_count": 0,
-    "summary": "独立交叉审计：通过｜跨源对价 24/24 只(最大差 1.05%)｜自动纠偏 0 项"
+    "summary": "独立交叉审计：通过｜跨源对价 24/24 只(最大差 0.00%)｜自动纠偏 0 项"
   }
 }
