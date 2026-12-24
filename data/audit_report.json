@@ -1,12 +1,16 @@
 {
-  "checked_at": "2026-12-24 12:47",
-  "status": "通过",
-  "price_cross_check": "跨源对价 22/22 只(最大差 0.00%)",
-  "auto_fixed_count": 0,
+  "checked_at": "2026-12-24 13:44",
+  "status": "已自动纠偏",
+  "price_cross_check": "跨源对价 22/22 只(最大差 2.22%)",
+  "auto_fixed_count": 3,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [],
+  "fixes": [
+    "[元宝·主线擒龙] 新疆火炬(603080) 跨源价差 2.22%（新浪 38.74 vs 腾讯 37.90），已自动纠偏为 37.90",
+    "[元宝·主线擒龙] 新疆火炬(603080) 浮盈对账纠偏(0.0548 -> 0.0482)",
+    "[元宝·主线擒龙] 净值账目纠偏(nav 0.9491 -> 0.9425, ret -5.09% -> -5.75%)"
+  ],
   "warnings": [],
   "criticals": [],
-  "mutated": false
+  "mutated": true
 }
