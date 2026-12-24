@@ -163,7 +163,7 @@
       "base_nav": 1.0,
       "capital": null,
       "cash_nav": 0.4997,
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "equity_nav": 0.5023,
       "rules": {},
@@ -307,7 +307,7 @@
       ],
       "watchlist": [],
       "selection_scope": "全市场主线核心标的；不限制央国企，不与潮信红利策略同质化。",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -493,7 +493,7 @@
           "return_pct": -2.74
         }
       ],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -670,7 +670,7 @@
           "return_pct": -5.2
         }
       ],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -697,7 +697,7 @@
       "return_pct": -11.44,
       "max_drawdown_pct": 15.51,
       "status": "空仓等待信号",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -876,7 +876,7 @@
       "return_pct": -0.22,
       "max_drawdown_pct": 0.47,
       "status": "持仓 2 只｜T+1实盘跟踪中",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1065,7 +1065,7 @@
       "return_pct": -0.06,
       "max_drawdown_pct": 0.27,
       "status": "持仓 2 只｜盯盘中",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1272,7 +1272,7 @@
       "return_pct": -8.72,
       "max_drawdown_pct": 8.88,
       "status": "持仓 1 只｜盯盘中",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1449,7 +1449,7 @@
       "return_pct": 11.2,
       "max_drawdown_pct": 4.37,
       "status": "持仓 2 只｜盯盘中",
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "history": [
         {
@@ -1776,7 +1776,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -1976,7 +1976,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -2179,7 +2179,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -2372,7 +2372,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-07",
       "elapsed_days": 13,
@@ -2533,7 +2533,7 @@
         }
       ],
       "watchlist": [],
-      "last_review_time": "2026-12-24 15:35",
+      "last_review_time": "2026-12-24 16:04",
       "last_review_result": "15:00 收盘结算（仅按收盘价结算净值，不成交）：本轮不成交，仅按真实行情更新持仓净值。",
       "start_date": "2026-12-08",
       "elapsed_days": 12,
@@ -3395,14 +3395,14 @@
     "universe_size": 5603,
     "etf_pool_size": 24,
     "enriched_count": 0,
-    "updated_at": "2026-12-24 15:35",
+    "updated_at": "2026-12-24 16:04",
     "mode": "15:00 收盘结算（仅按收盘价结算净值，不成交）",
     "regime": "休市/结算",
     "index_verify": "3/4源核验(腾讯/新浪/同花顺)",
     "data_engine": "四源公开行情(已预置同花顺API接口)"
   },
   "audit_meta": {
-    "checked_at": "2026-12-24 15:36",
+    "checked_at": "2026-12-24 16:05",
     "status": "通过",
     "price_cross_check": "跨源对价 23/23 只(最大差 0.00%)",
     "auto_fixed_count": 0,
