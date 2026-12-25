@@ -1,16 +1,12 @@
 {
-  "checked_at": "2026-12-25 10:38",
-  "status": "已自动纠偏",
-  "price_cross_check": "跨源对价 23/23 只(最大差 1.87%)",
-  "auto_fixed_count": 3,
+  "checked_at": "2026-12-25 12:49",
+  "status": "通过",
+  "price_cross_check": "跨源对价 23/23 只(最大差 0.00%)",
+  "auto_fixed_count": 0,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [
-    "[Grok·主线猎杀] 尚水智能(301513) 跨源价差 1.87%（新浪 64.98 vs 腾讯 66.22），已自动纠偏为 66.22",
-    "[Grok·主线猎杀] 尚水智能(301513) 浮盈对账纠偏(0.0022 -> 0.0036)",
-    "[Grok·主线猎杀] 净值账目纠偏(nav 0.9179 -> 0.9193, ret -8.21% -> -8.07%)"
-  ],
+  "fixes": [],
   "warnings": [],
   "criticals": [],
-  "mutated": true
+  "mutated": false
 }
