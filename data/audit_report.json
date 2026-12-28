@@ -1,12 +1,16 @@
 {
-  "checked_at": "2026-12-28 09:34",
-  "status": "通过",
-  "price_cross_check": "跨源对价 23/23 只(最大差 1.35%)",
-  "auto_fixed_count": 0,
+  "checked_at": "2026-12-28 09:36",
+  "status": "已自动纠偏",
+  "price_cross_check": "跨源对价 23/23 只(最大差 2.11%)",
+  "auto_fixed_count": 3,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [],
+  "fixes": [
+    "[DeepSeek·赔率猎手] 摩尔线程(688795) 跨源价差 2.11%（新浪 337.88 vs 腾讯 330.90），已自动纠偏为 330.90",
+    "[DeepSeek·赔率猎手] 摩尔线程(688795) 浮盈对账纠偏(0.0099 -> 0.0035)",
+    "[DeepSeek·赔率猎手] 净值账目纠偏(nav 0.9577 -> 0.9513, ret -4.23% -> -4.87%)"
+  ],
   "warnings": [],
   "criticals": [],
-  "mutated": false
+  "mutated": true
 }
