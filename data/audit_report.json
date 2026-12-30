@@ -1,16 +1,12 @@
 {
-  "checked_at": "2026-12-30 10:38",
-  "status": "已自动纠偏",
-  "price_cross_check": "跨源对价 26/26 只(最大差 1.96%)",
-  "auto_fixed_count": 3,
+  "checked_at": "2026-12-30 12:50",
+  "status": "通过",
+  "price_cross_check": "跨源对价 26/26 只(最大差 0.00%)",
+  "auto_fixed_count": 0,
   "warning_count": 0,
   "critical_count": 0,
-  "fixes": [
-    "[Grok·主线猎杀] 海科新源(301292) 跨源价差 1.96%（新浪 44.43 vs 腾讯 45.32），已自动纠偏为 45.32",
-    "[Grok·主线猎杀] 海科新源(301292) 浮盈对账纠偏(0.0 -> 0.0012)",
-    "[Grok·主线猎杀] 净值账目纠偏(nav 0.9331 -> 0.9343, ret -6.69% -> -6.57%)"
-  ],
+  "fixes": [],
   "warnings": [],
   "criticals": [],
-  "mutated": true
+  "mutated": false
 }
