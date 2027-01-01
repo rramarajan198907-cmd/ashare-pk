@@ -3903,7 +3903,7 @@
     "data_engine": "四源公开行情(已预置同花顺API接口)"
   },
   "audit_meta": {
-    "checked_at": "2027-01-01 10:13",
+    "checked_at": "2027-01-01 10:35",
     "status": "通过",
     "price_cross_check": "跨源对价 30/30 只(最大差 0.00%)",
     "auto_fixed_count": 0,
